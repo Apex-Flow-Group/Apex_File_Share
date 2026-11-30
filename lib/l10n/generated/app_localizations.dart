@@ -1475,7 +1475,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendNoAnswer.
   ///
   /// In en, this message translates to:
-  /// **'The other device did not answer'**
+  /// **'The owner of the other device did not answer'**
   String get sendNoAnswer;
 
   /// No description provided for @sendUnreachable.

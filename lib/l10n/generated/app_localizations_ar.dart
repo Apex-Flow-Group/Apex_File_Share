@@ -781,7 +781,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendDeclined => 'رفض الجهاز الآخر الاستلام';
 
   @override
-  String get sendNoAnswer => 'لم يُجب الجهاز الآخر';
+  String get sendNoAnswer => 'لم يُجب صاحب الجهاز الآخر';
 
   @override
   String get sendUnreachable => 'تعذّر الوصول إلى الجهاز الآخر';

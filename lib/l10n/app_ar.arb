@@ -258,7 +258,7 @@
   "uploading": "جارٍ الرفع…",
   "downloading": "جارٍ التنزيل…",
   "sendDeclined": "رفض الجهاز الآخر الاستلام",
-  "sendNoAnswer": "لم يُجب الجهاز الآخر",
+  "sendNoAnswer": "لم يُجب صاحب الجهاز الآخر",
   "sendUnreachable": "تعذّر الوصول إلى الجهاز الآخر",
   "sendReceiverBusy": "الجهاز الآخر مشغول بطلب آخر. حاول بعد قليل",
   "sendCancelled": "أُلغي الإرسال",
