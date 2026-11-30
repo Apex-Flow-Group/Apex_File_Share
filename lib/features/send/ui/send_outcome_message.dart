@@ -23,6 +23,7 @@ String sendOutcomeMessage(
       SendOutcome.tooManyFiles => l10n.sendTooManyFiles(TransferRules.maxFilesPerBatch),
       SendOutcome.noSpace => l10n.sendNoSpace,
       SendOutcome.keyChanged => l10n.sendNewKey,
+      SendOutcome.unreachable => l10n.sendUnreachable,
       SendOutcome.cancelled => l10n.sendCancelled,
     };
 

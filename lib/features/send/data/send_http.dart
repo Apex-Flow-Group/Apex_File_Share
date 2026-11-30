@@ -14,9 +14,12 @@ import '../../identity/pin_store.dart';
 
 /// [keyChanged]: the device shows another key than the one pinned for its
 /// id, so nothing was sent to it.
-enum SendOutcome { sent, declined, noAnswer, updateRequired, busy, tooManyFiles, noSpace, keyChanged, failed, cancelled }
+/// [unreachable]: no connection opened to the device (its app closed, it left
+/// the network, or this one did). [noAnswer] is the device itself saying its
+/// user did not answer.
+enum SendOutcome { sent, declined, noAnswer, updateRequired, busy, tooManyFiles, noSpace, keyChanged, unreachable, failed, cancelled }
 
-enum ChatOutcome { sent, declined, noAnswer, updateRequired, busy, tooLong, keyChanged, failed }
+enum ChatOutcome { sent, declined, noAnswer, updateRequired, busy, tooLong, keyChanged, unreachable, failed }
 
 typedef OutgoingFile = ({String path, String name, int size});
 
@@ -139,7 +142,10 @@ class SendHttp {
       return failed;
     }
     try {
-      final req = await client.postUrl(deviceUri(target, ApexProtocol.chatPath));
+      final req = await _open(client, target, ApexProtocol.chatPath);
+      if (req == null) {
+        return (outcome: ChatOutcome.unreachable, token: null);
+      }
       req.headers
         ..set(ApexProtocol.versionHeader, '${ApexProtocol.version}')
         ..contentType = ContentType.json;
@@ -188,6 +194,17 @@ class SendHttp {
     }
   }
 
+  /// `null` when no connection opens to [target]: nothing answers at its
+  /// address. A certificate that is not the pinned one is not this: it throws.
+  static Future<HttpClientRequest?> _open(HttpClient client, Device target, String path) async {
+    try {
+      return await client.postUrl(deviceUri(target, path));
+    } on SocketException catch (e) {
+      ApexLogger.instance.log('SEND', 'Unreachable: ${target.ip}:${target.port} $path: $e', LogLevel.warning);
+      return null;
+    }
+  }
+
   /// A chat reply is a few bytes. A longer or endless one (a device posing as
   /// the receiver) fails the message instead of filling memory or leaving it
   /// "sending" for ever.
@@ -219,7 +236,10 @@ class SendHttp {
       return failed;
     }
     try {
-      final req = await client.postUrl(deviceUri(target, ApexProtocol.offerPath));
+      final req = await _open(client, target, ApexProtocol.offerPath);
+      if (req == null) {
+        return (outcome: SendOutcome.unreachable, tokens: null);
+      }
       req.headers
         ..set(ApexProtocol.versionHeader, '${ApexProtocol.version}')
         ..contentType = ContentType.json;

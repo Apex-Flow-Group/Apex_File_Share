@@ -364,7 +364,7 @@ class _DeviceChatViewState extends State<DeviceChatView> {
 /// Retry is offered only where it can work: a refusal holds until the other
 /// app closes, and another version or a too-long text fails the same way again.
 bool _retryHelps(ChatOutcome failure) => switch (failure) {
-      ChatOutcome.failed || ChatOutcome.noAnswer || ChatOutcome.busy => true,
+      ChatOutcome.failed || ChatOutcome.noAnswer || ChatOutcome.busy || ChatOutcome.unreachable => true,
       ChatOutcome.declined || ChatOutcome.updateRequired || ChatOutcome.tooLong || ChatOutcome.keyChanged => false,
       ChatOutcome.sent => false,
     };

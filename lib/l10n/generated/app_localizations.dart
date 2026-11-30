@@ -1478,6 +1478,12 @@ abstract class AppLocalizations {
   /// **'The other device did not answer'**
   String get sendNoAnswer;
 
+  /// No description provided for @sendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the other device'**
+  String get sendUnreachable;
+
   /// No description provided for @sendReceiverBusy.
   ///
   /// In en, this message translates to:

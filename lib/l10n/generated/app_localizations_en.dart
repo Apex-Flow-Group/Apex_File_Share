@@ -772,6 +772,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendNoAnswer => 'The other device did not answer';
 
   @override
+  String get sendUnreachable => 'Couldn\'t reach the other device';
+
+  @override
   String get sendReceiverBusy =>
       'The other device is answering another request. Try again shortly';
 

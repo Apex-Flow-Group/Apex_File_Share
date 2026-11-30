@@ -784,6 +784,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendNoAnswer => 'لم يُجب الجهاز الآخر';
 
   @override
+  String get sendUnreachable => 'تعذّر الوصول إلى الجهاز الآخر';
+
+  @override
   String get sendReceiverBusy => 'الجهاز الآخر مشغول بطلب آخر. حاول بعد قليل';
 
   @override
