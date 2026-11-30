@@ -134,10 +134,10 @@ void main() {
     expect(saved().keys, ['a.txt']);
   });
 
-  test('an unreachable receiver fails without hanging', () async {
+  test('an unreachable receiver is reported unreachable, without hanging', () async {
     final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final port = closed.port;
     await closed.close();
-    expect(await sender.sendFiles(files({'a.txt': 'x'}), target(port)), SendOutcome.failed);
+    expect(await sender.sendFiles(files({'a.txt': 'x'}), target(port)), SendOutcome.unreachable);
   });
 }

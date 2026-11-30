@@ -94,6 +94,15 @@ void main() {
     expect(find.text(l10n.sendReceiverBusy), findsNothing);
   });
 
+  testWidgets('a message that reached no device says so, and can be resent',
+      (tester) async {
+    answer = ChatOutcome.unreachable;
+    final l10n = await show(tester, canWrite: true);
+    await write(tester, l10n, 'hello');
+    expect(find.text(l10n.sendUnreachable), findsOneWidget);
+    expect(find.text(l10n.retry), findsOneWidget);
+  });
+
   for (final outcome in [ChatOutcome.declined, ChatOutcome.updateRequired]) {
     testWidgets('no retry where it would fail the same way again ($outcome)',
         (tester) async {

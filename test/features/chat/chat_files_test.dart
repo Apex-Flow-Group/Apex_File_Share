@@ -182,6 +182,10 @@ void main() {
       expect(line.status, ChatStatus.sent);
     });
 
+    test('an unreachable device may be back: its files can be sent again', () {
+      expect(ChatStore.retryHelps(SendOutcome.unreachable), isTrue);
+    });
+
     test('no retry where it fails the same way again', () async {
       for (final o in [SendOutcome.declined, SendOutcome.updateRequired, SendOutcome.cancelled,
           SendOutcome.tooManyFiles, SendOutcome.noSpace]) {
