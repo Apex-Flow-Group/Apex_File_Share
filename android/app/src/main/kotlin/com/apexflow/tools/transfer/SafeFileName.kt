@@ -26,10 +26,6 @@ private val reserved = Regex("^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\.|$)", Rege
 
 private const val MAX_BYTES = 255
 
-// (?U): \s covers Unicode spaces, as Dart's \s does.
-private val leadingDotsAndSpaces = Regex("(?U)^[.\\s]+")
-private val trailingDotsAndSpaces = Regex("(?U)[.\\s]+$")
-
 fun safeFileName(raw: String?, now: Date = Date()): String {
     val text = raw ?: ""
     val out = StringBuilder()
@@ -55,8 +51,11 @@ fun safeFileName(raw: String?, now: Date = Date()): String {
     return fitBytes(name)
 }
 
-private fun trimEnds(s: String): String =
-    s.replaceFirst(leadingDotsAndSpaces, "").replaceFirst(trailingDotsAndSpaces, "")
+// Not a regex: Android's ICU engine rejects (?U), and a shared file crashed
+// the app on it. Char.isWhitespace covers the Unicode spaces Dart's \s does.
+private fun isDotOrSpace(c: Char) = c == '.' || c.isWhitespace()
+
+private fun trimEnds(s: String): String = s.trim(::isDotOrSpace)
 
 private fun utf8Size(s: String) = s.toByteArray(Charsets.UTF_8).size
 

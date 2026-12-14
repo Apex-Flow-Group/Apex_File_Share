@@ -64,10 +64,11 @@ void main() {
         SendOutcome.noSpace,
         SendOutcome.keyChanged,
         SendOutcome.cancelled,
+        SendOutcome.unreachable,
       ].map(message).toList();
       expect(reasons.toSet(), hasLength(reasons.length));
       expect(reasons, everyElement(isNot(anyOf('SENT', 'FAILED', isEmpty))));
-      expect(SendOutcome.values, hasLength(10), reason: 'A new outcome needs its message here.');
+      expect(SendOutcome.values, hasLength(11), reason: 'A new outcome needs its message here.');
     });
   }
 }

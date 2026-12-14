@@ -12,4 +12,5 @@ String chatOutcomeMessage(AppLocalizations l10n, ChatOutcome outcome) => switch 
       ChatOutcome.busy => l10n.sendReceiverBusy,
       ChatOutcome.tooLong => l10n.chatTooLong(TransferRules.chatTextLimit),
       ChatOutcome.keyChanged => l10n.sendNewKey,
+      ChatOutcome.unreachable => l10n.sendUnreachable,
     };

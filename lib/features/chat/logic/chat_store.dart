@@ -254,7 +254,7 @@ class ChatStore extends ChangeNotifier {
 
   /// Retry helps only where the same files can go again the same way.
   static bool retryHelps(SendOutcome failure) => switch (failure) {
-        SendOutcome.failed || SendOutcome.noAnswer || SendOutcome.busy => true,
+        SendOutcome.failed || SendOutcome.noAnswer || SendOutcome.busy || SendOutcome.unreachable => true,
         _ => false,
       };
 

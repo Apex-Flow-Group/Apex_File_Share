@@ -96,9 +96,9 @@ void main() {
     expect(asked, isEmpty);
   });
 
-  test('nobody listening: failed', () async {
+  test('nobody listening: unreachable', () async {
     final target = await start();
     await server.close(force: true);
-    expect((await send.sendChat('hello', target, null)).outcome, ChatOutcome.failed);
+    expect((await send.sendChat('hello', target, null)).outcome, ChatOutcome.unreachable);
   });
 }
