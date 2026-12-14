@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../platform/desktop_update_service.dart';
 import '../../shared/apex_colors.dart';
 import '../../shared/apex_icons.dart';
+import '../../shared/apex_snackbar.dart';
 
 /// One row of the sidebar: lit a step while the mouse is over it, and more
 /// while [lit] (selected, or what it opened is open). [compact] leaves the
@@ -241,6 +243,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                     onTap: () => widget.onSelect(i),
                   ),
                 const Spacer(),
+                _UpdateRow(compact: compact),
                 Divider(height: 17, color: c.panelBorder),
                 SidebarActionTile(
                     icon: ApexIcons.findDevices,
@@ -263,6 +266,96 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
           );
         }),
       ),
+    );
+  }
+}
+
+/// A newer Windows build (owner decision 2026-12-14): shown while it
+/// downloads, then pressing it restarts the app into the new build. Absent
+/// when there is nothing newer, and on every other system.
+class _UpdateRow extends StatelessWidget {
+  const _UpdateRow({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final svc = DesktopUpdateService.instance;
+    return ValueListenableBuilder<DesktopUpdateState>(
+      valueListenable: svc.state,
+      builder: (context, state, _) {
+        final release = svc.release;
+        if (state == DesktopUpdateState.none || release == null) {
+          return const SizedBox.shrink();
+        }
+        final l10n = AppLocalizations.of(context);
+        final c = ApexColors.of(context);
+        final title = l10n.desktopUpdateTitle(release.version);
+        final sub = switch (state) {
+          DesktopUpdateState.downloading => l10n.downloading,
+          DesktopUpdateState.waitingForIdle => l10n.desktopUpdateAfterTransfer,
+          _ => l10n.desktopUpdateRestart,
+        };
+        final ready = state == DesktopUpdateState.ready;
+        Future<void> restart() async {
+          if (!await svc.restartToUpdate() && context.mounted) {
+            ApexSnackBar.error(context, l10n.desktopUpdateFailed);
+          }
+        }
+
+        final icon = Icon(
+            state == DesktopUpdateState.downloading
+                ? ApexIcons.updateDownloading
+                : ApexIcons.restartToUpdate,
+            size: 20,
+            color: c.text);
+        Widget row = Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: EdgeInsets.symmetric(
+              horizontal: compact ? 0 : 12, vertical: compact ? 0 : 8),
+          decoration: BoxDecoration(
+            color: c.selected,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: compact
+              ? Center(child: icon)
+              : Row(children: [
+                  icon,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: c.text)),
+                        Text(sub,
+                            style: TextStyle(fontSize: 12, color: c.muted)),
+                      ],
+                    ),
+                  ),
+                ]),
+        );
+        if (ready) {
+          row = MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+                behavior: HitTestBehavior.opaque, onTap: restart, child: row),
+          );
+        }
+        if (compact) {
+          row = Tooltip(message: '$title\n$sub', child: row);
+        }
+        return Semantics(
+          button: ready,
+          label: '$title. $sub',
+          excludeSemantics: true,
+          child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2), child: row),
+        );
+      },
     );
   }
 }

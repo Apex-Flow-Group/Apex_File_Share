@@ -403,5 +403,9 @@
   "emptyFolder": "مجلد فارغ",
   "updateAvailable": "يوجد تحديث",
   "tourAgree": "أوافق على منح الصلاحيات",
-  "tourApkShareTitle": "مشاركة التطبيقات"
+  "tourApkShareTitle": "مشاركة التطبيقات",
+  "desktopUpdateTitle": "إصدار جديد {version}",
+  "desktopUpdateRestart": "أعد تشغيل التطبيق",
+  "desktopUpdateAfterTransfer": "يُحدَّث بعد انتهاء النقل",
+  "desktopUpdateFailed": "تعذّر بدء التحديث. حاول مرة أخرى"
 }

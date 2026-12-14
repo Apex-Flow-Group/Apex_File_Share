@@ -460,5 +460,14 @@
   "emptyFolder": "Empty folder",
   "updateAvailable": "Update available",
   "tourAgree": "I agree to grant the permissions",
-  "tourApkShareTitle": "App sharing"
+  "tourApkShareTitle": "App sharing",
+  "desktopUpdateTitle": "New version {version}",
+  "@desktopUpdateTitle": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "desktopUpdateRestart": "Restart the app",
+  "desktopUpdateAfterTransfer": "Updates when the transfer ends",
+  "desktopUpdateFailed": "Couldn't start the update. Try again"
 }

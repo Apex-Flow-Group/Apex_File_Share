@@ -1149,4 +1149,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourApkShareTitle => 'App sharing';
+
+  @override
+  String desktopUpdateTitle(String version) {
+    return 'New version $version';
+  }
+
+  @override
+  String get desktopUpdateRestart => 'Restart the app';
+
+  @override
+  String get desktopUpdateAfterTransfer => 'Updates when the transfer ends';
+
+  @override
+  String get desktopUpdateFailed => 'Couldn\'t start the update. Try again';
 }

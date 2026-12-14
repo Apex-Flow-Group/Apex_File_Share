@@ -1192,4 +1192,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tourApkShareTitle => 'مشاركة التطبيقات';
+
+  @override
+  String desktopUpdateTitle(String version) {
+    return 'إصدار جديد $version';
+  }
+
+  @override
+  String get desktopUpdateRestart => 'أعد تشغيل التطبيق';
+
+  @override
+  String get desktopUpdateAfterTransfer => 'يُحدَّث بعد انتهاء النقل';
+
+  @override
+  String get desktopUpdateFailed => 'تعذّر بدء التحديث. حاول مرة أخرى';
 }

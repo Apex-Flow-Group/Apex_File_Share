@@ -2041,6 +2041,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App sharing'**
   String get tourApkShareTitle;
+
+  /// No description provided for @desktopUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New version {version}'**
+  String desktopUpdateTitle(String version);
+
+  /// No description provided for @desktopUpdateRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app'**
+  String get desktopUpdateRestart;
+
+  /// No description provided for @desktopUpdateAfterTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates when the transfer ends'**
+  String get desktopUpdateAfterTransfer;
+
+  /// No description provided for @desktopUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the update. Try again'**
+  String get desktopUpdateFailed;
 }
 
 class _AppLocalizationsDelegate

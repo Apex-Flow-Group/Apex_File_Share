@@ -59,6 +59,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; The app updates itself with a silent install (DesktopUpdateService), then opens again here.
+Filename: "{app}\{#AppExeName}"; Flags: nowait; Check: WizardSilent
 
 [InstallDelete]
 ; Shortcuts under the old name, so the old and the new do not both stay.
