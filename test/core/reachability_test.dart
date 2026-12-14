@@ -53,6 +53,14 @@ void main() {
       expect(changes, 2, reason: 'a device not lost changes nothing');
     });
 
+    test('a device heard at another address is dropped, and that address is not checked', () async {
+      reach.lost('a');
+      heard['a'] = (ip: '192.168.8.50', port: 22);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(reach.isLost('a'), isFalse);
+      expect(probes, 0);
+    });
+
     test('a device no longer heard is dropped, not checked', () async {
       reach.lost('a');
       heard.clear();

@@ -19,22 +19,29 @@ class Reachability {
   final Future<bool> Function(String ip, int port) _probe;
   final Duration every;
 
-  final _lost = <String>{};
+  /// By device id: the address the send failed at. Only that address is
+  /// checked, so a device that announces another one (any device can) does
+  /// not turn the check on a third party; it is dropped instead.
+  final _lost = <String, ({String ip, int port})>{};
   Timer? _timer;
 
   /// A slow round (three seconds a device) does not overlap the next.
   bool _checking = false;
 
-  bool isLost(String id) => _lost.contains(id);
+  bool isLost(String id) => _lost.containsKey(id);
 
   void lost(String id) {
-    _lost.add(id);
+    final at = address(id);
+    if (at == null) {
+      return;
+    }
+    _lost[id] = at;
     _timer ??= Timer.periodic(every, (_) => _checkAll());
     onChange();
   }
 
   void reached(String id) {
-    if (_lost.remove(id)) {
+    if (_lost.remove(id) != null) {
       _stopIfEmpty();
       onChange();
     }
@@ -45,19 +52,23 @@ class Reachability {
       return;
     }
     _checking = true;
-    for (final id in List.of(_lost)) {
-      final at = address(id);
-      if (at == null) {
-        _lost.remove(id);
-        continue;
+    try {
+      for (final MapEntry(key: id, value: failedAt) in List.of(_lost.entries)) {
+        final now = address(id);
+        if (now == null || now != failedAt) {
+          _lost.remove(id);
+          onChange();
+          continue;
+        }
+        if (await _probe(now.ip, now.port)) {
+          _lost.remove(id);
+          onChange();
+        }
       }
-      if (await _probe(at.ip, at.port)) {
-        _lost.remove(id);
-        onChange();
-      }
+    } finally {
+      _checking = false;
+      _stopIfEmpty();
     }
-    _checking = false;
-    _stopIfEmpty();
   }
 
   void clear() {
