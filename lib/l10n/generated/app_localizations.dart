@@ -848,6 +848,12 @@ abstract class AppLocalizations {
   /// **'Currently offline'**
   String get deviceOffline;
 
+  /// No description provided for @deviceUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach it'**
+  String get deviceUnreachable;
+
   /// No description provided for @pickApp.
   ///
   /// In en, this message translates to:
@@ -1481,7 +1487,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t reach the other device'**
+  /// **'Could not reach the device. Make sure the app is open on it and both devices are on the same network.'**
   String get sendUnreachable;
 
   /// No description provided for @sendReceiverBusy.

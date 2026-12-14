@@ -437,6 +437,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deviceOffline => 'غير متصل حالياً';
 
   @override
+  String get deviceUnreachable => 'تعذّر الوصول إليه';
+
+  @override
   String get pickApp => 'اختر تطبيقاً';
 
   @override
@@ -784,7 +787,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendNoAnswer => 'لم يُجب صاحب الجهاز الآخر';
 
   @override
-  String get sendUnreachable => 'تعذّر الوصول إلى الجهاز الآخر';
+  String get sendUnreachable =>
+      'تعذّر الوصول إلى الجهاز. تأكد أن التطبيق مفتوح فيه وأن الجهازين على الشبكة نفسها.';
 
   @override
   String get sendReceiverBusy => 'الجهاز الآخر مشغول بطلب آخر. حاول بعد قليل';

@@ -26,6 +26,9 @@ class Device {
   /// trust before that device can connect to it.
   final List<int>? certificate;
 
+  /// Heard, but the last send did not reach it (lib/core/reachability.dart).
+  final bool unreachable;
+
   const Device({
     required this.id,
     required this.name,
@@ -39,6 +42,7 @@ class Device {
     this.versionMismatch = false,
     this.fingerprint = '',
     this.certificate,
+    this.unreachable = false,
   });
 
   bool get isNearby => endpointId != null;
@@ -61,6 +65,7 @@ class Device {
     bool? shareEnabled,
     String? fingerprint,
     List<int>? certificate,
+    bool? unreachable,
   }) =>
       Device(
         id: id ?? this.id,
@@ -75,6 +80,7 @@ class Device {
         versionMismatch: versionMismatch,
         fingerprint: fingerprint ?? this.fingerprint,
         certificate: certificate ?? this.certificate,
+        unreachable: unreachable ?? this.unreachable,
       );
 
   Map<String, dynamic> toJson() => {

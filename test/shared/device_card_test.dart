@@ -60,6 +60,33 @@ void main() {
     expect(find.byType(DeviceCard), findsNWidgets(2));
   });
 
+  testWidgets('a device heard but not reached has a grey dot and says so',
+      (tester) async {
+    Color dot() => (tester
+            .widget<Container>(find
+                .descendant(
+                    of: find.byType(DeviceCard),
+                    matching: find.byWidgetPredicate((w) =>
+                        w is Container &&
+                        w.constraints?.maxWidth == 10 &&
+                        w.decoration is BoxDecoration &&
+                        (w.decoration! as BoxDecoration).shape ==
+                            BoxShape.circle)))
+            .decoration! as BoxDecoration)
+        .color!;
+    final l10n = await pump(tester, const ConnectionWidget(device: _pc));
+    final green = dot();
+    expect(find.text(l10n.deviceUnreachable), findsNothing);
+
+    await pump(tester, ConnectionWidget(device: _pc.copyWith(unreachable: true)));
+    expect(dot(), isNot(green));
+    expect(find.text(l10n.deviceUnreachable), findsOneWidget);
+    // Still usable: the message box stays, so a retry can reach it.
+    await tester.tap(find.text('Office PC'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DeviceChatView), findsOneWidget);
+  });
+
   testWidgets(
       'a touch grows it in one movement, and folds it back the same way',
       (tester) async {

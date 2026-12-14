@@ -428,6 +428,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceOffline => 'Currently offline';
 
   @override
+  String get deviceUnreachable => 'Could not reach it';
+
+  @override
   String get pickApp => 'Choose an app';
 
   @override
@@ -772,7 +775,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendNoAnswer => 'The owner of the other device did not answer';
 
   @override
-  String get sendUnreachable => 'Couldn\'t reach the other device';
+  String get sendUnreachable =>
+      'Could not reach the device. Make sure the app is open on it and both devices are on the same network.';
 
   @override
   String get sendReceiverBusy =>
