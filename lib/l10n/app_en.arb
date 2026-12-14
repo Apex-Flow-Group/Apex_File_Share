@@ -461,13 +461,24 @@
   "updateAvailable": "Update available",
   "tourAgree": "I agree to grant the permissions",
   "tourApkShareTitle": "App sharing",
-  "desktopUpdateTitle": "New version {version}",
+  "desktopUpdateTitle": "New version {version} (build {build})",
   "@desktopUpdateTitle": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {"type": "String"},
+      "build": {"type": "String"}
     }
   },
   "desktopUpdateRestart": "Restart the app",
   "desktopUpdateAfterTransfer": "Updates when the transfer ends",
-  "desktopUpdateFailed": "Couldn't start the update. Try again"
+  "desktopUpdateFailed": "Couldn't start the update. Try again",
+  "updateCheckFailed": "Couldn't check for updates",
+  "updateCheckFailedHint": "Try again in a moment",
+  "aboutVersion": "Version {version} (build {build})",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {"type": "String"},
+      "build": {"type": "String"}
+    }
+  },
+  "updateDownloadFailed": "Couldn't download the new version"
 }

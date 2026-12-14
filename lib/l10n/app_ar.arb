@@ -404,8 +404,12 @@
   "updateAvailable": "يوجد تحديث",
   "tourAgree": "أوافق على منح الصلاحيات",
   "tourApkShareTitle": "مشاركة التطبيقات",
-  "desktopUpdateTitle": "إصدار جديد {version}",
+  "desktopUpdateTitle": "إصدار جديد {version} (البناء {build})",
   "desktopUpdateRestart": "أعد تشغيل التطبيق",
   "desktopUpdateAfterTransfer": "يُحدَّث بعد انتهاء النقل",
-  "desktopUpdateFailed": "تعذّر بدء التحديث. حاول مرة أخرى"
+  "desktopUpdateFailed": "تعذّر بدء التحديث. حاول مرة أخرى",
+  "updateCheckFailed": "تعذّر التحقق من التحديثات",
+  "updateCheckFailedHint": "حاول مرة أخرى بعد قليل",
+  "aboutVersion": "الإصدار {version} (البناء {build})",
+  "updateDownloadFailed": "تعذّر تنزيل الإصدار الجديد"
 }

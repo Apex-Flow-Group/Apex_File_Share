@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../platform/desktop_update_service.dart';
 import '../services/transfer_progress_service.dart';
 import '../services/update_service.dart';
 import '../shared/apex_colors.dart';
@@ -35,7 +36,9 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutScreenState extends State<AboutScreen> {
   String _version = '';
+  int? _build;
   _CheckState _checkState = _CheckState.idle;
+  _DesktopCheck _desktopCheck = _DesktopCheck.idle;
   StreamSubscription<UpdateState>? _updateSub;
 
   @override
@@ -62,10 +65,13 @@ class _AboutScreenState extends State<AboutScreen> {
   Future<void> _loadVersion() async {
     try {
       final info = await PackageInfo.fromPlatform();
-      setState(() => _version = 'v${info.version}');
+      setState(() {
+        _version = info.version;
+        _build = DesktopUpdateService.parseBuild(info.buildNumber, info.version);
+      });
     } catch (e) {
       ApexLogger.instance.log('ABOUT', 'Could not read the app version: $e', LogLevel.warning);
-      setState(() => _version = 'v1.0.0');
+      // Unread: the line stays empty rather than showing a made-up number.
     }
   }
 
@@ -120,6 +126,30 @@ class _AboutScreenState extends State<AboutScreen> {
     await UpdateService.instance.startFlexibleDownload();
   }
 
+  Future<void> _checkDesktopUpdate() async {
+    if (_desktopCheck == _DesktopCheck.checking) {
+      return;
+    }
+    setState(() => _desktopCheck = _DesktopCheck.checking);
+    final result = await DesktopUpdateService.instance.check();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _desktopCheck = switch (result) {
+          DesktopCheckResult.upToDate => _DesktopCheck.upToDate,
+          DesktopCheckResult.failed => _DesktopCheck.failed,
+          DesktopCheckResult.downloadFailed => _DesktopCheck.downloadFailed,
+          DesktopCheckResult.found => _DesktopCheck.idle,
+        });
+  }
+
+  Future<void> _restartDesktopUpdate() async {
+    final l10n = AppLocalizations.of(context);
+    if (!await DesktopUpdateService.instance.restartToUpdate() && mounted) {
+      ApexSnackBar.error(context, l10n.desktopUpdateFailed);
+    }
+  }
+
   Future<void> _installUpdate() async {
     // Installing restarts the app, so a running transfer comes first.
     // The install sheet shows again once the transfer ends.
@@ -172,11 +202,20 @@ class _AboutScreenState extends State<AboutScreen> {
         const SizedBox(height: 12),
         const Text('Apex Transfer',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-        Text(_version, style: TextStyle(color: c.inactive)),
+        if (_version.isNotEmpty)
+          Text(
+              _build == null
+                  ? 'v$_version'
+                  : l10n.aboutVersion(_version, '$_build'),
+              style: TextStyle(color: c.inactive)),
         const SizedBox(height: 12),
-        // ─── زر التحديث — Android فقط (Desktop يستخدم QR card) ──────────────
+        // ─── Update: Google Play on Android, the company server on Windows.
         if (!kIsWeb && Platform.isAndroid) ...[
           _buildUpdateButton(context, l10n),
+          const SizedBox(height: 6),
+        ],
+        if (DesktopUpdateService.supported) ...[
+          _buildDesktopUpdateButton(context, l10n),
           const SizedBox(height: 6),
         ],
         Text(l10n.appDescription,
@@ -381,7 +420,6 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   // ─── زر التحقق من التحديث ──────────────────────────────────────────────────
-  // يظهر على Android فقط — Desktop يستخدم QR card أدناه بدلاً منه
 
   Widget _buildUpdateButton(BuildContext context, AppLocalizations l10n) {
     final c = ApexColors.of(context);
@@ -435,7 +473,88 @@ class _AboutScreenState extends State<AboutScreen> {
         );
     }
   }
+  /// Windows: the same tile, driven by the company server's update
+  /// (DesktopUpdateService); what it downloads also shows in the sidebar.
+  Widget _buildDesktopUpdateButton(BuildContext context, AppLocalizations l10n) {
+    final c = ApexColors.of(context);
+    final svc = DesktopUpdateService.instance;
+    return ValueListenableBuilder<DesktopUpdateState>(
+      valueListenable: svc.state,
+      builder: (context, state, _) {
+        final release = svc.release;
+        final primary = Theme.of(context).colorScheme.primary;
+        if (release != null) {
+          switch (state) {
+            case DesktopUpdateState.downloading:
+              return _UpdateTile(
+                icon: ApexIcons.updateDownloading,
+                color: primary,
+                label: l10n.downloading,
+                loading: true,
+              );
+            case DesktopUpdateState.ready:
+              return _UpdateTile(
+                icon: ApexIcons.restartToUpdate,
+                color: c.success,
+                label: l10n.desktopUpdateTitle(release.version, '${release.build}'),
+                subtitle: l10n.desktopUpdateRestart,
+                onTap: _restartDesktopUpdate,
+                badge: true,
+              );
+            case DesktopUpdateState.waitingForIdle:
+              return _UpdateTile(
+                icon: ApexIcons.restartToUpdate,
+                color: c.success,
+                label: l10n.desktopUpdateTitle(release.version, '${release.build}'),
+                subtitle: l10n.desktopUpdateAfterTransfer,
+              );
+            case DesktopUpdateState.none:
+              break;
+          }
+        }
+        return switch (_desktopCheck) {
+          _DesktopCheck.checking => _UpdateTile(
+              icon: Icons.sync_rounded,
+              color: primary,
+              label: l10n.updateChecking,
+              loading: true,
+            ),
+          _DesktopCheck.upToDate => _UpdateTile(
+              icon: Icons.check_circle_rounded,
+              color: c.success,
+              label: l10n.updateUpToDate,
+              subtitle: l10n.updateUpToDateHint,
+              onTap: _checkDesktopUpdate,
+            ),
+          _DesktopCheck.failed => _UpdateTile(
+              icon: Icons.sync_problem_rounded,
+              color: c.tintOrange,
+              label: l10n.updateCheckFailed,
+              subtitle: l10n.updateCheckFailedHint,
+              onTap: _checkDesktopUpdate,
+            ),
+          _DesktopCheck.downloadFailed => _UpdateTile(
+              icon: Icons.sync_problem_rounded,
+              color: c.tintOrange,
+              label: l10n.updateDownloadFailed,
+              subtitle: l10n.updateCheckFailedHint,
+              onTap: _checkDesktopUpdate,
+            ),
+          _DesktopCheck.idle => _UpdateTile(
+              icon: Icons.system_update_rounded,
+              color: primary,
+              label: l10n.updateCheck,
+              onTap: _checkDesktopUpdate,
+            ),
+        };
+      },
+    );
+  }
 } // end _AboutScreenState
+
+/// What the Windows check button last found; downloading and ready come
+/// from DesktopUpdateService itself.
+enum _DesktopCheck { idle, checking, upToDate, failed, downloadFailed }
 
 // ─── حالات التحديث ──────────────────────────────────────────────────────────
 

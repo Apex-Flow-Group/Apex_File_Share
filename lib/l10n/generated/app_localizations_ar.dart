@@ -1194,8 +1194,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tourApkShareTitle => 'مشاركة التطبيقات';
 
   @override
-  String desktopUpdateTitle(String version) {
-    return 'إصدار جديد $version';
+  String desktopUpdateTitle(String version, String build) {
+    return 'إصدار جديد $version (البناء $build)';
   }
 
   @override
@@ -1206,4 +1206,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopUpdateFailed => 'تعذّر بدء التحديث. حاول مرة أخرى';
+
+  @override
+  String get updateCheckFailed => 'تعذّر التحقق من التحديثات';
+
+  @override
+  String get updateCheckFailedHint => 'حاول مرة أخرى بعد قليل';
+
+  @override
+  String aboutVersion(String version, String build) {
+    return 'الإصدار $version (البناء $build)';
+  }
+
+  @override
+  String get updateDownloadFailed => 'تعذّر تنزيل الإصدار الجديد';
 }

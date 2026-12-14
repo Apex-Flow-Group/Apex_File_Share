@@ -2045,8 +2045,8 @@ abstract class AppLocalizations {
   /// No description provided for @desktopUpdateTitle.
   ///
   /// In en, this message translates to:
-  /// **'New version {version}'**
-  String desktopUpdateTitle(String version);
+  /// **'New version {version} (build {build})'**
+  String desktopUpdateTitle(String version, String build);
 
   /// No description provided for @desktopUpdateRestart.
   ///
@@ -2065,6 +2065,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t start the update. Try again'**
   String get desktopUpdateFailed;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for updates'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateCheckFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment'**
+  String get updateCheckFailedHint;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} (build {build})'**
+  String aboutVersion(String version, String build);
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the new version'**
+  String get updateDownloadFailed;
 }
 
 class _AppLocalizationsDelegate

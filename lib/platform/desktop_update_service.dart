@@ -69,6 +69,21 @@ enum DesktopUpdateState {
   waitingForIdle,
 }
 
+/// What a look at the server found.
+enum DesktopCheckResult {
+  /// The server has no newer build.
+  upToDate,
+
+  /// A newer build is downloading or downloaded.
+  found,
+
+  /// The server could not be reached, or its answer could not be read.
+  failed,
+
+  /// A newer build was found but its download failed or did not match.
+  downloadFailed,
+}
+
 /// Windows only (owner decision 2026-12-14): the app looks for a newer build
 /// on the company server, downloads the installer itself and checks its size
 /// and SHA-256, then the user restarts the app and the installer runs
@@ -106,46 +121,65 @@ class DesktopUpdateService {
   DesktopRelease? _release;
   File? _installer;
   Timer? _timer;
-  bool _checking = false;
+  Future<DesktopCheckResult>? _running;
   final _idle = IdleWait();
 
   DesktopRelease? get release => _release;
 
+  /// Whether this system updates from the company server (Windows only).
+  static bool get supported => !kIsWeb && Platform.isWindows;
+
   /// Looks now, then every few hours while the app is open.
   void start() {
-    if (kIsWeb || !Platform.isWindows || _timer != null) {
+    if (!supported || _timer != null) {
       return;
     }
     unawaited(check());
     _timer = Timer.periodic(_checkEvery, (_) => unawaited(check()));
   }
 
-  Future<void> check() async {
-    if (_checking || state.value != DesktopUpdateState.none) {
-      return;
+  /// Looks for a newer build and downloads it. A second call while one runs
+  /// waits for the same answer instead of asking the server twice.
+  Future<DesktopCheckResult> check() async {
+    if (state.value != DesktopUpdateState.none) {
+      return DesktopCheckResult.found;
     }
-    _checking = true;
+    final running = _running;
+    if (running != null) {
+      return running;
+    }
+    final next = _check();
+    _running = next;
     try {
-      final current = await currentBuild();
-      final latest = await _fetchLatest();
-      if (latest == null || current == null || latest.build <= current) {
-        return;
-      }
-      _release = latest;
-      state.value = DesktopUpdateState.downloading;
-      final file = await _download(latest);
-      if (file == null) {
-        _release = null;
-        state.value = DesktopUpdateState.none;
-        return;
-      }
-      _installer = file;
-      state.value = DesktopUpdateState.ready;
-      ApexLogger.instance.log('UPDATE',
-          'Build ${latest.build} is downloaded and checked', LogLevel.success);
+      return await next;
     } finally {
-      _checking = false;
+      _running = null;
     }
+  }
+
+  Future<DesktopCheckResult> _check() async {
+    final current = await currentBuild();
+    final reply = await _fetchLatest();
+    if (current == null || !reply.reached) {
+      return DesktopCheckResult.failed;
+    }
+    final latest = reply.release;
+    if (latest == null || latest.build <= current) {
+      return DesktopCheckResult.upToDate;
+    }
+    _release = latest;
+    state.value = DesktopUpdateState.downloading;
+    final file = await _download(latest);
+    if (file == null) {
+      _release = null;
+      state.value = DesktopUpdateState.none;
+      return DesktopCheckResult.downloadFailed;
+    }
+    _installer = file;
+    state.value = DesktopUpdateState.ready;
+    ApexLogger.instance.log('UPDATE',
+        'Build ${latest.build} is downloaded and checked', LogLevel.success);
+    return DesktopCheckResult.found;
   }
 
   /// This app's build number, from the Windows file version (x.y.z.BUILD).
@@ -159,7 +193,8 @@ class DesktopUpdateService {
     }
   }
 
-  @visibleForTesting
+  /// The build from package_info: its build number, else the last part of
+  /// the version (x.y.z+BUILD or x.y.z.BUILD).
   static int? parseBuild(String buildNumber, String version) {
     final direct = int.tryParse(buildNumber.trim());
     if (direct != null) {
@@ -173,7 +208,18 @@ class DesktopUpdateService {
     return parts.length == 4 ? int.tryParse(parts[3]) : null;
   }
 
-  Future<DesktopRelease?> _fetchLatest() async {
+  /// The `latest` reply read: no Windows build uploaded is an answer
+  /// (nothing newer), while a build that cannot be read, or a reply for
+  /// another app, is not.
+  static ({bool reached, DesktopRelease? release}) readLatest(Object? json) {
+    final release = DesktopRelease.fromLatest(json);
+    final releases = json is Map && json['app'] == appId ? json['releases'] : null;
+    final reached = releases is Map && (releases['exe'] == null || release != null);
+    return (reached: reached, release: release);
+  }
+
+  /// [reached] is false when no understood answer came back.
+  Future<({bool reached, DesktopRelease? release})> _fetchLatest() async {
     final client = HttpClient()..connectionTimeout = _timeout;
     try {
       final req = await client.getUrl(latestUri).timeout(_timeout);
@@ -183,23 +229,23 @@ class DesktopUpdateService {
         bytes.addAll(chunk);
         if (bytes.length > _maxReply) {
           ApexLogger.instance.log('UPDATE', 'The latest-build reply is too long', LogLevel.warning);
-          return null;
+          return (reached: false, release: null);
         }
       }
       final body = utf8.decode(bytes, allowMalformed: true);
       if (res.statusCode != 200) {
         ApexLogger.instance.log('UPDATE',
             'The server answered ${res.statusCode} for the latest build: $body', LogLevel.warning);
-        return null;
+        return (reached: false, release: null);
       }
-      final release = DesktopRelease.fromLatest(jsonDecode(body));
-      if (release == null) {
+      final answer = readLatest(jsonDecode(body));
+      if (answer.release == null) {
         ApexLogger.instance.log('UPDATE', 'No Windows build in the reply: $body', LogLevel.info);
       }
-      return release;
+      return answer;
     } catch (e) {
       ApexLogger.instance.log('UPDATE', 'Could not reach the update server: $e', LogLevel.warning);
-      return null;
+      return (reached: false, release: null);
     } finally {
       client.close(force: true);
     }

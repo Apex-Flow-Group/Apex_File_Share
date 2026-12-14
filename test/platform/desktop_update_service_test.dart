@@ -55,6 +55,21 @@ void main() {
     });
   });
 
+  group('what the reply means for the check button', () {
+    test('a newer build, or none uploaded, is an answer', () {
+      expect(DesktopUpdateService.readLatest(_latest(exe: _exe())).reached, isTrue);
+      final none = DesktopUpdateService.readLatest(_latest());
+      expect(none.reached, isTrue);
+      expect(none.release, isNull);
+    });
+
+    test('an unreadable build or another app is not: the check failed', () {
+      expect(DesktopUpdateService.readLatest(_latest(exe: _exe(sha: 'x'))).reached, isFalse);
+      expect(DesktopUpdateService.readLatest(_latest(app: 'pdf', exe: _exe())).reached, isFalse);
+      expect(DesktopUpdateService.readLatest(null).reached, isFalse);
+    });
+  });
+
   group('this app\'s build', () {
     test('from the build number, or the version when it is empty', () {
       expect(DesktopUpdateService.parseBuild('2021', '0.1.0'), 2021);

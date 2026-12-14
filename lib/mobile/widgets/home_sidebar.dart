@@ -290,7 +290,7 @@ class _UpdateRow extends StatelessWidget {
         }
         final l10n = AppLocalizations.of(context);
         final c = ApexColors.of(context);
-        final title = l10n.desktopUpdateTitle(release.version);
+        final title = l10n.desktopUpdateTitle(release.version, '${release.build}');
         final sub = switch (state) {
           DesktopUpdateState.downloading => l10n.downloading,
           DesktopUpdateState.waitingForIdle => l10n.desktopUpdateAfterTransfer,
