@@ -598,9 +598,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get copyrightText => '© 2025 Apex Flow Group. جميع الحقوق محفوظة.';
 
   @override
-  String get madeInArabWorld => 'صُنع في العالم العربي';
-
-  @override
   String get startFailed => 'تعذّر تشغيل الاستقبال والبحث';
 
   @override

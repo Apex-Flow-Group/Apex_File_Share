@@ -190,7 +190,6 @@
   "disclaimerText": "هذا التطبيق يُقدم \"كما هو\" بدون أي ضمانات. Apex Flow Group غير مسؤولة عن أي خسائر أو أضرار ناجمة عن استخدام التطبيق.",
   "copyright": "حقوق النشر",
   "copyrightText": "© 2025 Apex Flow Group. جميع الحقوق محفوظة.",
-  "madeInArabWorld": "صُنع في العالم العربي",
   "startFailed": "تعذّر تشغيل الاستقبال والبحث",
   "foundSongs": "تم العثور على {count} أغنية",
   "@foundSongs": {

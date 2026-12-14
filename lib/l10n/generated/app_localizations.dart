@@ -1124,12 +1124,6 @@ abstract class AppLocalizations {
   /// **'© 2025 Apex Flow Group. All rights reserved.'**
   String get copyrightText;
 
-  /// No description provided for @madeInArabWorld.
-  ///
-  /// In en, this message translates to:
-  /// **'Made in the Arab World'**
-  String get madeInArabWorld;
-
   /// No description provided for @startFailed.
   ///
   /// In en, this message translates to:
