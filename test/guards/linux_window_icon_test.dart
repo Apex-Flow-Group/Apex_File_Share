@@ -14,7 +14,10 @@ void main() {
     final desktop = File('packaging/fedora/$id.desktop');
     expect(desktop.existsSync(), isTrue, reason: '${desktop.path} is missing');
 
-    final spec = File('packaging/fedora/apexsender.spec').readAsStringSync();
+    // Git on Windows checks the file out with CRLF.
+    final spec = File('packaging/fedora/apexsender.spec')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
     expect(spec, contains('%{buildroot}%{_datadir}/applications/$id.desktop'));
     expect(spec, contains('\n%{_datadir}/applications/$id.desktop\n'));
 
