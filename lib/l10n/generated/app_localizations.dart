@@ -866,12 +866,6 @@ abstract class AppLocalizations {
   /// **'Nearby'**
   String get directConnection;
 
-  /// No description provided for @appSent.
-  ///
-  /// In en, this message translates to:
-  /// **'App sent'**
-  String get appSent;
-
   /// No description provided for @skip.
   ///
   /// In en, this message translates to:
@@ -950,17 +944,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 file deleted} other{{count} files deleted}}'**
   String filesDeletedCount(int count);
 
-  /// No description provided for @fileSentSuccess.
+  /// No description provided for @sendComplete.
   ///
   /// In en, this message translates to:
-  /// **'File sent successfully'**
-  String get fileSentSuccess;
-
-  /// No description provided for @fileSendFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to send file'**
-  String get fileSendFailed;
+  /// **'Sent'**
+  String get sendComplete;
 
   /// No description provided for @from.
   ///
@@ -1015,6 +1003,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Message'**
   String get message;
+
+  /// No description provided for @cancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get cancelling;
 
   /// No description provided for @sending.
   ///
@@ -1243,12 +1237,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Files Count'**
   String get filesCount;
-
-  /// No description provided for @fileSentSuccessfully.
-  ///
-  /// In en, this message translates to:
-  /// **'File sent successfully'**
-  String get fileSentSuccessfully;
 
   /// No description provided for @pickFile.
   ///
@@ -1489,6 +1477,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The other device is answering another request. Try again shortly'**
   String get sendReceiverBusy;
+
+  /// No description provided for @sendFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No file was sent: a file was deleted or moved'**
+  String get sendFileMissing;
 
   /// No description provided for @sendCancelled.
   ///
@@ -1982,6 +1976,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Delete 1 file?} other{Delete {count} files?}}'**
   String deleteFilesConfirm(int count);
 
+  /// No description provided for @receiveBrokenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving didn\'t finish'**
+  String get receiveBrokenOff;
+
+  /// No description provided for @receiveBrokenOffFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving from {name} didn\'t finish'**
+  String receiveBrokenOffFrom(String name);
+
   /// No description provided for @fromSender.
   ///
   /// In en, this message translates to:
@@ -2047,12 +2053,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New version {version} (build {build})'**
   String desktopUpdateTitle(String version, String build);
-
-  /// No description provided for @desktopUpdateRestart.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart the app'**
-  String get desktopUpdateRestart;
 
   /// No description provided for @desktopUpdateAfterTransfer.
   ///

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/apex_colors.dart';
-import '../../../shared/file_ui_utils.dart';
+import '../../../utils/file_utils.dart';
 import '../../send/ui/send_outcome_message.dart';
 import '../logic/chat_store.dart';
 
@@ -91,7 +91,7 @@ class ChatFilesBubble extends StatelessWidget {
                           if (files.length > shownNames)
                             Text(l10n.chatMoreFiles(files.length - shownNames),
                                 style: TextStyle(fontSize: 13, color: hint)),
-                          Text(FileUiUtils.formatFileSize(total), style: TextStyle(fontSize: 12, color: hint)),
+                          Text(FileUtils.formatSize(total), style: TextStyle(fontSize: 12, color: hint)),
                         ],
                       ),
                     ),

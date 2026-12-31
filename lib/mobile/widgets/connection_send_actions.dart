@@ -8,7 +8,6 @@ import '../../features/send/ui/send_outcome_message.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/device.dart';
 import '../../services/desktop_notification_service.dart';
-import '../../services/transfer_progress_service.dart';
 import '../../utils/path_name.dart';
 import '../screens/apps_selection_screen.dart';
 
@@ -24,8 +23,8 @@ mixin ConnectionSendActions<T extends StatefulWidget> on State<T> {
       return;
     }
 
-    final paths =
-        result.files.where((f) => f.path != null).map((f) => f.path!).toList();
+    // One without a path fails the send, as a file that is gone does.
+    final paths = [for (final f in result.files) f.path ?? f.name];
 
     final l10n = AppLocalizations.of(context);
     setSending();
@@ -33,8 +32,8 @@ mixin ConnectionSendActions<T extends StatefulWidget> on State<T> {
       final outcome = await ApexCore.instance.sendFiles(paths, device);
       if (mounted) {
         showSendOutcome(context, outcome,
-            sent: AppLocalizations.of(context).fileSentSuccess,
-            failed: AppLocalizations.of(context).fileSendFailed);
+            sent: AppLocalizations.of(context).sendComplete,
+            failed: AppLocalizations.of(context).sendFailed);
       }
       // Read before the awaits below, while the screen is still there.
       final label = paths.length == 1
@@ -43,7 +42,6 @@ mixin ConnectionSendActions<T extends StatefulWidget> on State<T> {
       await DesktopNotificationService.instance
           .showSendResult(outcome, label);
     } finally {
-      TransferProgressService().clearProgress();
       if (mounted) {
         setIdle();
       }
@@ -69,10 +67,9 @@ mixin ConnectionSendActions<T extends StatefulWidget> on State<T> {
             return;
           }
           showSendOutcome(context, outcome,
-              sent: AppLocalizations.of(context).appSent,
+              sent: AppLocalizations.of(context).sendComplete,
               failed: AppLocalizations.of(context).sendFailed);
         } finally {
-          TransferProgressService().clearProgress();
           if (mounted) {
             setIdle();
           }
@@ -98,7 +95,6 @@ mixin ConnectionSendActions<T extends StatefulWidget> on State<T> {
       await DesktopNotificationService.instance
           .showSendResult(outcome, label);
     } finally {
-      TransferProgressService().clearProgress();
       if (mounted) {
         setIdle();
       }

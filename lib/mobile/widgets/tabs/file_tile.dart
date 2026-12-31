@@ -7,6 +7,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/apex_colors.dart';
 import '../../../shared/file_ui_utils.dart';
 import '../../../shared/sender_line_text.dart';
+import '../../../utils/file_utils.dart';
 import '../../../utils/path_name.dart';
 
 /// A single file item tile for the files list.
@@ -114,7 +115,7 @@ class FileTile extends StatelessWidget {
                     FutureBuilder<int>(
                       future: file.length(),
                       builder: (_, snap) => Text(
-                        FileUiUtils.formatFileSize(snap.data ?? 0),
+                        FileUtils.formatSize(snap.data ?? 0),
                         style: TextStyle(
                           fontSize: 11,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

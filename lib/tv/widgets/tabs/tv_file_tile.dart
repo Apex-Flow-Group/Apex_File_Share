@@ -8,6 +8,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/apex_colors.dart';
 import '../../../shared/file_ui_utils.dart';
 import '../../../shared/sender_line_text.dart';
+import '../../../utils/file_utils.dart';
 import '../tv_focusable_widgets.dart';
 
 /// A focusable file tile for TV interfaces with remote support.
@@ -148,7 +149,7 @@ class _TVFileTileState extends State<TVFileTile> {
                       FutureBuilder<int>(
                         future: widget.file.length(),
                         builder: (_, snap) => Text(
-                          FileUiUtils.formatFileSize(snap.data ?? 0),
+                          FileUtils.formatSize(snap.data ?? 0),
                           style: TextStyle(
                               fontSize: 11,
                               color: Theme.of(context)

@@ -9,7 +9,6 @@ import '../../shared/apex_bottom_sheet.dart';
 import '../../shared/apex_colors.dart';
 import '../../shared/apex_icons.dart';
 import '../../shared/closes_with_request.dart';
-import '../../shared/file_ui_utils.dart';
 import '../../utils/file_utils.dart';
 
 /// Contains all bottom-sheet dialogs used by HomeScreen.
@@ -115,7 +114,7 @@ mixin HomeDialogs<T extends StatefulWidget> on State<T> {
                 style:
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 4),
-            Text(FileUiUtils.formatFileSize(event.fileSize),
+            Text(FileUtils.formatSize(event.fileSize),
                 style: TextStyle(
                     color: c.success, fontWeight: FontWeight.w600)),
           ]),
@@ -225,7 +224,7 @@ mixin HomeDialogs<T extends StatefulWidget> on State<T> {
     }
     final l10n = AppLocalizations.of(context);
     final sizeStr = request.fileSize > 0
-        ? FileUiUtils.formatFileSize(request.fileSize)
+        ? FileUtils.formatSize(request.fileSize)
         : '';
     final isBatch = request.fileCount > 1;
     // Connecting, opening the folder and receiving are separate answers, so

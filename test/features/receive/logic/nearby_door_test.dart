@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:apex_file_share/core/core_models.dart';
+import 'package:apex_file_share/core/one_question.dart';
 import 'package:apex_file_share/core/protocol/apex_protocol.dart';
 import 'package:apex_file_share/core/protocol/nearby_messages.dart';
 import 'package:apex_file_share/core/protocol/transfer_rules.dart';
 import 'package:apex_file_share/features/receive/logic/nearby_door.dart';
+import 'package:apex_file_share/features/receive/logic/receive_gate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The Nearby door with a scripted user and a record of what it sent back.
 class _Harness {
-  _Harness({bool? answer, Duration announceWait = const Duration(milliseconds: 200)})
+  _Harness({bool? answer, ReceiveGate? gate, Duration announceWait = const Duration(milliseconds: 200)})
       : _answer = answer {
     door = NearbyDoor(
       onConnectionRequest: (r) {
@@ -17,6 +21,7 @@ class _Harness {
           r.onResponse(a);
         }
       },
+      gate: gate,
       send: (endpoint, msg) async => sent.add((endpoint, msg)),
       decisionTimeout: const Duration(milliseconds: 100),
       announceWait: announceWait,
@@ -171,5 +176,74 @@ void main() {
       expect(h.asked, isEmpty);
       expect(h.door.expectsFile('ep1'), isFalse);
     });
+  });
+
+  test('the file after one that took longer than the idle limit is still accepted', () async {
+    var now = DateTime(2026, 12, 31, 12);
+    final h = _Harness(answer: true, gate: ReceiveGate(clock: () => now));
+    await h.door.onMessage('ep1', _offer([('a.bin', 1), ('b.txt', 2)]));
+    final tokens = h.tokens;
+    await h.door.onMessage('ep1', _announce(tokens[0], 1));
+    now = now.add(TransferRules.tokenIdleLimit * 2);
+    expect((await h.door.takeFile('ep1', 1))?.name, 'a.bin');
+    await h.door.onMessage('ep1', _announce(tokens[1], 2));
+    expect((await h.door.takeFile('ep1', 2))?.name, 'b.txt');
+  });
+
+  test('after a batch ends, the next offer keeps the name agreed to at connecting', () async {
+    final h = _Harness(answer: true);
+    await h.door.mayConnect('ep1', 'Real name');
+    await h.door.onMessage('ep1', _offer([('a.txt', 1)]));
+    h.door.endBatch('ep1');
+    await h.door.onMessage('ep1', _offer([('a.txt', 1)]));
+    expect(h.asked.last.device.name, 'Real name');
+  });
+
+  test('a phone that stops before its question is shown is not asked about', () async {
+    final free = Completer<int?>();
+    final asked = <ConnectionRequest>[];
+    final sent = <Map<String, Object?>>[];
+    final door = NearbyDoor(
+        onConnectionRequest: asked.add, send: (_, msg) async => sent.add(msg), freeBytes: () => free.future);
+    final offered = door.onMessage('ep1', _offer([('a.txt', 1)]));
+    door.senderStopped('ep1');
+    free.complete(null);
+    await offered;
+    expect(asked, isEmpty);
+    expect(sent.single['accepted'], isFalse);
+  });
+
+  test('a phone told busy or unanswered is not told refused', () async {
+    final h = _Harness();
+    final first = h.door.onMessage('ep1', _offer([('a.txt', 1)]));
+    await h.door.onMessage('ep2', _offer([('b.txt', 1)]));
+    expect(h.lastAnswer, {'type': NearbyMessage.answer, 'accepted': false, 'error': NearbyMessage.busy});
+    await first;
+    expect(h.lastAnswer, {'type': NearbyMessage.answer, 'accepted': false, 'error': ApexProtocol.noAnswer});
+  });
+
+  test('a device that keeps taking its question back leaves room for another', () async {
+    final question = OneQuestion();
+    // Two that take turns are each counted.
+    for (var i = 0; i < 3; i++) {
+      for (final device in ['a', 'b']) {
+        expect(question.take(device), isTrue);
+        question.release(withdrawn: true);
+        await Future<void>.delayed(const Duration(milliseconds: 1050));
+      }
+    }
+    expect(question.take('a'), isFalse);
+    expect(question.take('b'), isFalse);
+    expect(question.take('c'), isTrue);
+  });
+
+  test('a withdrawn question is not replaced at once under the finger', () async {
+    final question = OneQuestion()..take();
+    question.release(withdrawn: true);
+    expect(question.take(), isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(question.take(), isTrue);
+    question.release();
+    expect(question.take(), isTrue, reason: 'an answered one frees the next at once');
   });
 }

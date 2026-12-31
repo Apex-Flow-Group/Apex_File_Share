@@ -6,6 +6,7 @@ import 'package:apex_file_share/core/core_models.dart';
 import 'package:apex_file_share/core/files/move_into_folder.dart';
 import 'package:apex_file_share/core/protocol/apex_protocol.dart';
 import 'package:apex_file_share/core/protocol/transfer_rules.dart';
+import 'package:apex_file_share/features/chat/logic/block_list.dart';
 import 'package:apex_file_share/features/identity/pin_store.dart';
 import 'package:apex_file_share/features/receive/data/receive_http.dart';
 import 'package:apex_file_share/features/receive/data/receive_store.dart';
@@ -24,6 +25,7 @@ class ReceiveTestServer {
   final HttpServer _server;
   DateTime now = DateTime(2026, 11, 3, 12);
   final shown = <ConnectionRequest>[];
+  final received = <FileReceivedEvent>[];
   int get port => _server.port;
 
   Directory get saveDir => Directory('${_root.path}/save');
@@ -36,6 +38,8 @@ class ReceiveTestServer {
     Duration? decisionTimeout,
     Future<Directory> Function()? tempFolder,
     int? freeBytes,
+    Future<void>? checking,
+    BlockList? blocks,
   }) async {
     TransferProgressService().clearProgress();
     final root = await Directory.systemTemp.createTemp('apex_receive_server_');
@@ -57,11 +61,15 @@ class ReceiveTestServer {
           r.onResponse(answer);
         }
       },
-      onFileReceived: (_) {},
+      onFileReceived: s.received.add,
+      blocks: blocks,
       bodyIdleLimit: bodyIdleLimit ?? TransferRules.bodyIdleLimit,
       batchIdleLimit: batchIdleLimit ?? TransferRules.tokenIdleLimit,
       decisionTimeout: decisionTimeout ?? TransferRules.decisionTimeout,
-      freeBytes: () async => freeBytes,
+      freeBytes: () async {
+        await checking;
+        return freeBytes;
+      },
     );
     server.listen((req) async {
       if (!await receive.handle(req)) {

@@ -408,7 +408,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pickFolder => 'اختر مجلداً';
 
   @override
-  String get folderSent => 'تم إرسال المجلد';
+  String get folderSent => 'اكتمل إرسال المجلد';
 
   @override
   String get compressingFolder => 'جارٍ ضغط المجلد…';
@@ -444,9 +444,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get directConnection => 'اتصال مباشر';
-
-  @override
-  String get appSent => 'تم إرسال التطبيق';
 
   @override
   String get skip => 'تخطي';
@@ -510,10 +507,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get fileSentSuccess => 'تم إرسال الملف بنجاح';
-
-  @override
-  String get fileSendFailed => 'فشل إرسال الملف';
+  String get sendComplete => 'اكتمل الإرسال';
 
   @override
   String get from => 'من';
@@ -541,6 +535,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get message => 'الرسالة';
+
+  @override
+  String get cancelling => 'جارٍ الإلغاء…';
 
   @override
   String get sending => 'جارٍ الإرسال…';
@@ -658,9 +655,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get filesCount => 'عدد الملفات';
-
-  @override
-  String get fileSentSuccessfully => 'تم إرسال الملف بنجاح';
 
   @override
   String get pickFile => 'اختر ملفاً';
@@ -789,6 +783,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sendReceiverBusy => 'الجهاز الآخر مشغول بطلب آخر. حاول بعد قليل';
+
+  @override
+  String get sendFileMissing => 'لم يُرسل أي ملف: يوجد ملف محذوف أو منقول';
 
   @override
   String get sendCancelled => 'أُلغي الإرسال';
@@ -1160,6 +1157,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get receiveBrokenOff => 'لم يكتمل الاستقبال';
+
+  @override
+  String receiveBrokenOffFrom(String name) {
+    return 'لم يكتمل الاستقبال من $name';
+  }
+
+  @override
   String fromSender(String name) {
     return 'من: $name';
   }
@@ -1197,9 +1202,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String desktopUpdateTitle(String version, String build) {
     return 'إصدار جديد $version (رقم البناء $build)';
   }
-
-  @override
-  String get desktopUpdateRestart => 'أعد تشغيل التطبيق';
 
   @override
   String get desktopUpdateAfterTransfer => 'يُثبَّت بعد انتهاء النقل';

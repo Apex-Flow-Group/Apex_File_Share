@@ -14,6 +14,7 @@ import '../../services/file_operations_service.dart';
 import '../../services/file_storage_service.dart';
 import '../../services/pinned_devices_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/transfer_progress_service.dart';
 import '../../services/update_service.dart';
 import '../../utils/apex_logger.dart';
 
@@ -79,6 +80,7 @@ class HomeController extends ChangeNotifier {
   // These are set by the UI layer since they need BuildContext
 
   void Function(FileReceivedEvent event)? onFileReceived;
+  void Function(String senderName)? onReceiveBrokenOff;
   void Function(ConnectionRequest request)? onConnectionRequest;
   void Function()? onStartFailed;
   void Function()? onUpdateAvailable;
@@ -119,6 +121,10 @@ class HomeController extends ChangeNotifier {
             .showFileReceived(e.fileName, e.fromDevice, count: e.batchTotal);
         onFileReceived?.call(e);
       }
+    });
+    TransferProgressService().receiveBrokenOff.listen((name) {
+      DesktopNotificationService.instance.showReceiveBrokenOff(name);
+      onReceiveBrokenOff?.call(name);
     });
     ApexCore.instance.connectionRequestStream.listen((r) {
       onConnectionRequest?.call(r);

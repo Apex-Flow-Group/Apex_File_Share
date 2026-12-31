@@ -46,7 +46,9 @@ class ReceiveHttp {
   })  : _blocks = blocks ?? BlockList(pins),
         _question = question ?? OneQuestion() {
     _blocks.onBlock(() {
-      gate.revokeWhere(_blocks.isBlocked);
+      for (final offer in gate.revokeWhere(_blocks.isBlocked)) {
+        _shownFor(offer)?.end();
+      }
       // Every way of blocking, the chat question refused too, by key or id.
       _filesAgreed.removeWhere((key, id) => _blocks.isBlocked(chatPeer(key, id, '')));
     });
@@ -77,6 +79,9 @@ class ReceiveHttp {
   /// shown for it ends; its tokens expire then too.
   final Duration batchIdleLimit;
 
+  /// What the user sees of each accepted batch.
+  final _shown = Expando<TransferBatch>();
+
   final _random = Random();
 
   final OneQuestion _question;
@@ -86,12 +91,26 @@ class ReceiveHttp {
   /// chat's agreements.
   final _filesAgreed = <String, String>{};
 
+  /// Batches in a row, of each certificate, that ended without their files.
+  final _brokeInARow = <String, int>{};
+
+  /// A lost network breaks one or two; a device that goes on is asked about
+  /// again, so it cannot open batches without end.
+  static const _brokenUnasked = 3;
+
+  /// The offer the user is asked about now, by its certificate.
+  ({String fingerprint, void Function() withdraw})? _asked;
+
+  bool _withdrawn = false;
+
+  /// Offers being checked, before their question is shown, by certificate.
+  final _checking = <Object, String>{};
+
   /// The end of a block makes the device a new one: it is asked again. A
   /// block itself forgets every device it turns away (above).
   void forgetFiles(ChatPeer peer) =>
       _filesAgreed.removeWhere((key, id) => key == peer.key.fingerprint || id == peer.id);
 
-  TransferProgressService get _progress => TransferProgressService();
 
   /// False when [req] is not for this door.
   Future<bool> handle(HttpRequest req) async {
@@ -134,6 +153,15 @@ class ReceiveHttp {
       // is not reading, so it gets no answer.
       return;
     }
+    if (text != null && _isWithdrawal(text)) {
+      final asked = _asked;
+      if (asked != null && asked.fingerprint == fingerprint) {
+        asked.withdraw();
+      }
+      _checking.removeWhere((_, key) => key == fingerprint);
+      await _reply(req, HttpStatus.ok, const {});
+      return;
+    }
     final offer = address == null || text == null ? null : _parseOffer(text, address, fingerprint);
     if (offer == null) {
       ApexLogger.instance.log('RECEIVE', 'An offer from $address was refused: not a valid offer (400)', LogLevel.warning);
@@ -149,7 +177,13 @@ class ReceiveHttp {
       await _refuse(req);
       return;
     }
+    final check = Object();
+    _checking[check] = fingerprint;
     final problem = checkOffer(offer, freeBytes: await freeBytes?.call());
+    if (_checking.remove(check) == null) {
+      await _reply(req, HttpStatus.ok, {'accepted': false, 'reason': ApexProtocol.noAnswer});
+      return;
+    }
     if (problem != null) {
       await _reply(req, HttpStatus.unprocessableEntity, {'error': problem.name});
       return;
@@ -161,17 +195,19 @@ class ReceiveHttp {
     // a device cannot open batches without end.
     final agreed = _filesAgreed[fingerprint] == offer.senderId &&
         pins.pinned(offer.senderId) == fingerprint &&
+        (_brokeInARow[fingerprint] ?? 0) < _brokenUnasked &&
         !gate.hasOpenBatch(fingerprint);
     if (!agreed) {
-      if (!_question.take()) {
+      if (!_question.take(fingerprint)) {
         await _reply(req, HttpStatus.tooManyRequests, {'error': 'busy'});
         return;
       }
       final bool? accepted;
+      _withdrawn = false;
       try {
         accepted = await _ask(offer);
       } finally {
-        _question.release();
+        _question.release(withdrawn: _withdrawn);
       }
       if (accepted != true) {
         await _reply(req, HttpStatus.ok,
@@ -184,15 +220,22 @@ class ReceiveHttp {
         await _refuse(req);
         return;
       }
+      _brokeInARow.remove(fingerprint);
       if (isFingerprint(fingerprint)) {
         _filesAgreed[fingerprint] = offer.senderId;
       }
     }
     await pins.pin(offer.senderId, fingerprint);
-    final tokens = gate.admit(offer, cancels: _progress.receiveCancels);
-    _progress.startReceive(
-        senderDeviceName: offer.senderName, totalFiles: offer.files.length, owner: offer);
-    _watchIdle(offer);
+    // Again: a block during the write above found no batch to end.
+    if (_blocks.isBlocked(chatPeer(fingerprint, offer.senderId, offer.senderAddress))) {
+      await _refuse(req);
+      return;
+    }
+    final tokens = gate.admit(offer);
+    _shown[offer] = TransferProgressService().startReceive(
+        senderDeviceName: offer.senderName,
+        totalFiles: offer.files.length,
+        idleLimit: batchIdleLimit);
     await _reply(req, HttpStatus.ok, {'accepted': true, 'tokens': tokens});
   }
 
@@ -218,11 +261,31 @@ class ReceiveHttp {
         }
       },
     );
+    _asked = (
+      fingerprint: offer.senderFingerprint,
+      withdraw: () {
+        if (!answer.isCompleted) {
+          _withdrawn = true;
+          answer.complete(null);
+        }
+      }
+    );
     onConnectionRequest(request);
     try {
       return await answer.future.timeout(decisionTimeout, onTimeout: () => null);
     } finally {
+      _asked = null;
       request.close();
+    }
+  }
+
+  /// The sender cancelled while the user here was being asked.
+  static bool _isWithdrawal(String text) {
+    try {
+      final json = jsonDecode(text);
+      return json is Map && json['withdraw'] == true;
+    } on FormatException { // swallow-ok: not an offer either; _parseOffer refuses it, and it is logged
+      return false;
     }
   }
 
@@ -265,23 +328,34 @@ class ReceiveHttp {
 
   Future<void> _upload(HttpRequest req, String fingerprint) async {
     final address = req.connectionInfo?.remoteAddress.address ?? '';
-    final upload = gate.take(req.headers.value(ApexProtocol.tokenHeader), address, fingerprint);
+    final token = req.headers.value(ApexProtocol.tokenHeader);
+    final upload = gate.take(token, address, fingerprint);
     if (upload == null) {
+      final spent = gate.spent(token, address, fingerprint);
+      if (spent != null && spent.blocked) {
+        await _refuse(req);
+        return;
+      }
+      if (spent != null && (_shownFor(spent.offer)?.isCancelled ?? false)) {
+        await _reply(req, _cancelledStatus, {'error': 'cancelled'});
+        return;
+      }
       await _reply(req, HttpStatus.forbidden, {'error': 'not_accepted'});
       return;
     }
+    final shown = _shownFor(upload.offer)?..fileStarted();
     try {
       await _receive(req, upload);
     } finally {
       upload.finish();
-      _watchIdle(upload.offer);
+      shown?.fileStopped();
     }
   }
 
   Future<void> _receive(HttpRequest req, Upload upload) async {
     final file = upload.file;
     if (req.contentLength != file.size) {
-      _endShown(upload);
+      _brokeOff(upload);
       await _reply(req, HttpStatus.badRequest, {'error': 'size'});
       return;
     }
@@ -291,7 +365,7 @@ class ReceiveHttp {
       temp = File('${(await store.tempFolder()).path}/${_partName()}');
     } catch (e) {
       ApexLogger.instance.log('RECEIVE', 'No folder to receive into: $e', LogLevel.error);
-      _endShown(upload);
+      _brokeOff(upload);
       await _reply(req, HttpStatus.internalServerError, {'error': 'failed'});
       return;
     }
@@ -309,7 +383,7 @@ class ReceiveHttp {
           // Answer inside the loop: leaving it closes the connection first,
           // and the sender would never read the answer.
           await _discard(sink, temp);
-          await (upload.blocked ? _turnAway(req) : _cancel(req, upload));
+          await (upload.blocked ? _refuse(req) : _cancel(req, upload));
           return;
         }
         written += chunk.length;
@@ -318,7 +392,7 @@ class ReceiveHttp {
         }
         sink.add(chunk);
         if (written % progressStep < chunk.length) {
-          _progress.updateProgress(TransferProgress(
+          _shownFor(upload.offer)?.update(TransferProgress(
             fileName: file.name,
             totalBytes: file.size,
             transferredBytes: written,
@@ -348,12 +422,12 @@ class ReceiveHttp {
     } catch (e) {
       await _discard(sink, temp);
       if (e is! _Blocked && e is! _Cancelled) {
-        _endShown(upload);
+        _brokeOff(upload);
       }
       if (e is TimeoutException) {
         // The connection is already closed, as for the offer above.
       } else if (e is _Blocked) {
-        await _turnAway(req);
+        await _refuse(req);
       } else if (e is _Cancelled) {
         await _cancel(req, upload);
       } else if (e is _WrongSize) {
@@ -368,46 +442,25 @@ class ReceiveHttp {
   /// Cancel ends the whole batch, not only this file: the rest of its tokens
   /// are revoked, so the sender cannot go on with the next file.
   Future<void> _cancel(HttpRequest req, Upload upload) async {
-    _endShown(upload);
+    _brokeOff(upload);
     await _reply(req, _cancelledStatus, {'error': 'cancelled'});
   }
 
-  Timer? _idle;
-
-  /// A sender that vanishes between two files sends nothing that would end
-  /// the transfer shown here, so it ends once the batch has been idle.
-  void _watchIdle(Offer offer) {
-    if (!_progress.isReceiving(offer)) {
-      return;
-    }
-    _idle?.cancel();
-    _idle = Timer(batchIdleLimit, () {
-      if (gate.isMoving(offer)) {
-        _watchIdle(offer);
-      } else {
-        _progress.endReceive(offer);
-      }
-    });
-  }
-
   /// [upload] ended without its file. Its sender ends the batch there
-  /// (send_http.dart), so no other file will come to end the transfer shown.
-  void _endShown(Upload upload) {
-    if (_isCancelled(upload)) {
-      upload.revokeBatch();
+  /// (send_http.dart), so no other file of it is accepted or waited for.
+  void _brokeOff(Upload upload) {
+    upload.revokeBatch();
+    final shown = _shownFor(upload.offer);
+    if (shown != null && shown.isOpen) {
+      _brokeInARow.update(upload.senderFingerprint, (n) => n + 1, ifAbsent: () => 1);
+      shown.breakOff();
     }
-    _progress.endReceive(upload.offer);
   }
+
+  TransferBatch? _shownFor(Offer offer) => _shown[offer];
 
   bool _isCancelled(Upload upload) =>
-      upload.revoked || upload.cancels != _progress.receiveCancels;
-
-  /// Its sender was blocked while the file moved: the batch is already
-  /// ended, and the sender reads the refusal its next offer would get.
-  Future<void> _turnAway(HttpRequest req) async {
-    _progress.clearProgress();
-    await _refuse(req);
-  }
+      upload.revoked || (_shownFor(upload.offer)?.isCancelled ?? false);
 
   Future<void> _refuse(HttpRequest req) => _reply(req, HttpStatus.ok, ApexProtocol.refusal);
 
@@ -427,27 +480,25 @@ class ReceiveHttp {
   }
 
   void _finished(OfferedFile file, String path, HttpRequest req, Upload upload) {
-    final progress = _progress..nextFile();
-    final isLast = progress.currentFileIndex >= progress.totalFiles;
-    // The batch's own name: the shared progress may already be another batch's.
-    final sender = upload.senderName;
-    final total = progress.totalFiles;
-    final index = progress.currentFileIndex;
+    final batch = _shownFor(upload.offer)!..nextFile();
+    final isLast = batch.allFilesEnded;
     if (isLast) {
-      progress.clearProgress();
+      _brokeInARow.remove(upload.senderFingerprint);
+      upload.batchComplete();
+      batch.end();
     }
     onFileReceived(FileReceivedEvent(
       fileName: file.name,
       fileSize: file.size,
-      fromDevice: sender,
+      fromDevice: upload.senderName,
       fromAddress: req.connectionInfo?.remoteAddress.address,
       fromId: upload.senderId,
       fromFingerprint: upload.senderFingerprint,
       batchId: upload.batchId,
       filePath: path,
       isLastInBatch: isLast,
-      batchTotal: total,
-      batchIndex: index,
+      batchTotal: batch.totalFiles,
+      batchIndex: batch.currentFileIndex,
     ));
   }
 

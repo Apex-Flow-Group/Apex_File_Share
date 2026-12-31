@@ -7,7 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:nearby_connections/nearby_connections.dart';
 
 import '../features/receive/logic/nearby_door.dart';
-import '../features/send/data/send_http.dart' show OutgoingFile, SendOutcome;
+import '../features/receive/logic/offer.dart';
+import '../features/send/data/send_http.dart' show OutgoingFile, SendOutcome, outcomeOfProblem;
 import '../models/device.dart';
 import '../models/transfer_progress.dart';
 import '../services/transfer_progress_service.dart';
@@ -39,12 +40,13 @@ class NearbyTransfer {
 
   final Map<String, Completer<bool>> _connectCompleters = {};
 
-  /// Answers to our own offers, per endpoint.
-  final Map<String, Completer<Map>> _pendingRequests = {};
+  /// Our offer waiting for its answer, per endpoint. One cancelled may still
+  /// be answered, which is no answer to the next.
+  final Map<String, ({int id, Completer<Map> answer})> _pendingRequests = {};
   final Map<int, void Function(PayloadTransferUpdate)> _transferCallbacks = {};
 
-  /// The user's cancel count when the last batch of an endpoint was accepted.
-  final Map<String, int> _cancelsAtAccept = {};
+  /// The batch last accepted from each endpoint.
+  final Map<String, _Incoming> _incoming = {};
   final Set<String> connectedEndpoints = {};
   final Map<String, Device> discoveredDevices;
   final _random = Random();
@@ -56,9 +58,14 @@ class NearbyTransfer {
     send: _sendJson,
     question: question,
     onAdmitted: (offer) {
-      final progress = TransferProgressService();
-      _cancelsAtAccept[offer.senderId] = progress.receiveCancels;
-      progress.startReceive(senderDeviceName: offer.senderName, totalFiles: offer.files.length);
+      // The phone goes on to another batch, so no more of the older one comes.
+      _incoming[offer.senderId]?.senderStopped(stopGrace);
+      final batch = TransferProgressService().startReceive(
+          senderDeviceName: offer.senderName,
+          totalFiles: offer.files.length,
+          idleLimit: TransferRules.tokenIdleLimit);
+      final incoming = _incoming[offer.senderId] = _Incoming(offer, batch);
+      unawaited(batch.whenEnded.then((_) => _forgetBatch(offer.senderId, incoming)));
     },
   );
 
@@ -69,11 +76,69 @@ class NearbyTransfer {
     required this.place,
     required this.discoveredDevices,
     this.question,
+    this.stopGrace = const Duration(seconds: 5),
   });
+
+  /// How long a file sent whole just before the sender stopped may take to be
+  /// reported here.
+  final Duration stopGrace;
 
   /// Shared with the other doors, so two questions never stack.
   final OneQuestion? question;
 
   Future<void> _sendJson(String endpointId, Map<String, Object?> msg) =>
       Nearby().sendBytesPayload(endpointId, Uint8List.fromList(utf8.encode(jsonEncode(msg))));
+}
+
+/// One accepted batch arriving from a phone.
+class _Incoming {
+  _Incoming(this.offer, this.batch);
+
+  final Offer offer;
+  final TransferBatch batch;
+
+  /// Files whose bytes are all here, still being copied to their place.
+  int _saving = 0;
+  bool _senderStopped = false;
+  bool _senderGone = false;
+  bool _missing = false;
+
+  void savingStarted() => _saving++;
+
+  /// [saved] is null for a payload that was none of the accepted files.
+  void savingEnded({required bool? saved}) {
+    _saving--;
+    if (saved != null) {
+      // The sender cannot know of a file that came whole and was not saved,
+      // so it goes on, and the batch ends at its last file.
+      _missing = _missing || !saved;
+      batch.nextFile();
+    }
+    if (batch.allFilesEnded) {
+      _missing ? batch.breakOff() : batch.end();
+    } else {
+      _endIfStopped();
+    }
+  }
+
+  /// Nothing new comes: it stopped, or began another batch. What still moves
+  /// gets [grace].
+  void senderStopped(Duration grace) {
+    _senderStopped = true;
+    Timer(grace, senderGone);
+    _endIfStopped();
+  }
+
+  /// Nothing more comes at all: it disconnected.
+  void senderGone() {
+    _senderGone = true;
+    _endIfStopped();
+  }
+
+  /// What has arrived whole is still saved, and only then is the batch over.
+  void _endIfStopped() {
+    if (_saving == 0 && (_senderGone || _senderStopped && !batch.isMoving)) {
+      batch.breakOff();
+    }
+  }
 }

@@ -163,7 +163,6 @@
   "deviceUnreachable": "Couldn't reach it",
   "pickApp": "Choose an app",
   "directConnection": "Nearby",
-  "appSent": "App sent",
   "skip": "Skip",
   "next": "Next",
   "finish": "Get Started",
@@ -187,8 +186,7 @@
       }
     }
   },
-  "fileSentSuccess": "File sent successfully",
-  "fileSendFailed": "Failed to send file",
+  "sendComplete": "Sent",
   "from": "From",
   "savedIn": "Saved in",
   "receiving": "Receiving…",
@@ -198,6 +196,7 @@
   "email": "Email",
   "subject": "Subject",
   "message": "Message",
+  "cancelling": "Cancelling…",
   "sending": "Sending…",
   "sendMessage": "Send",
   "fieldRequired": "This field is required",
@@ -242,7 +241,6 @@
   "deletePermanent": "Delete Permanently",
   "deleteWarning": "Files will be permanently deleted!",
   "filesCount": "Files Count",
-  "fileSentSuccessfully": "File sent successfully",
   "pickFile": "Choose a file",
 
   "clipboardSend": "Send",
@@ -288,6 +286,7 @@
   "sendNoAnswer": "The owner of the other device did not answer",
   "sendUnreachable": "Couldn't reach the device. Make sure the app is open on it and both devices are on the same network.",
   "sendReceiverBusy": "The other device is answering another request. Try again shortly",
+  "sendFileMissing": "No file was sent: a file was deleted or moved",
   "sendCancelled": "Sending was cancelled",
   "sendTooManyFiles": "You can send at most {max} files at a time",
   "@sendTooManyFiles": {
@@ -445,6 +444,11 @@
   "@deleteFilesConfirm": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "receiveBrokenOff": "Receiving didn't finish",
+  "receiveBrokenOffFrom": "Receiving from {name} didn't finish",
+  "@receiveBrokenOffFrom": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "fromSender": "From: {name}",
   "@fromSender": {
     "placeholders": { "name": { "type": "String" } }
@@ -468,7 +472,6 @@
       "build": {"type": "String"}
     }
   },
-  "desktopUpdateRestart": "Restart the app",
   "desktopUpdateAfterTransfer": "Installs when the transfer ends",
   "desktopUpdateFailed": "Couldn't start the update. Try again",
   "updateCheckFailed": "Couldn't check for updates",

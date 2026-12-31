@@ -44,6 +44,11 @@ class _HomeScreenState extends State<HomeScreen>
     _ctrl = HomeController(settings: widget.settings);
     _ctrl.onFileReceived = showFileReceivedSheet;
     _ctrl.onConnectionRequest = showConnectionRequestDialog;
+    _ctrl.onReceiveBrokenOff = (name) {
+      if (mounted) {
+        ApexSnackBar.error(context, AppLocalizations.of(context).receiveBrokenOffFrom(name));
+      }
+    };
     _ctrl.onStartFailed = () =>
         ApexSnackBar.error(context, AppLocalizations.of(context).startFailed);
     _ctrl.onUpdateAvailable = showUpdateAvailableSheet;

@@ -16,16 +16,19 @@ class ReceiveGate {
   final DateTime Function() _clock;
   final _tickets = <String, _Ticket>{};
 
+  /// Used tokens of batches not yet expired. A sender whose connection closed
+  /// before it could read why asks again with the token it had.
+  final _spent = <String, _Batch>{};
+
   /// Every batch not yet expired, including one whose last file is moving
   /// and so has no token left.
   final _batches = <_Batch>{};
   var _nextBatch = 0;
 
   /// Call only after the user accepted [offer]. Tokens follow the file order.
-  /// [cancels] is the user's cancel count at that moment, read back from [Upload.cancels].
-  List<String> admit(Offer offer, {int cancels = 0}) {
+  List<String> admit(Offer offer) {
     _dropExpired();
-    final batch = _Batch(offer, _clock(), _nextBatch++, cancels);
+    final batch = _Batch(offer, _clock(), _nextBatch++);
     _batches.add(batch);
     return [
       for (final file in offer.files) _issue(_Ticket(batch, file)),
@@ -51,10 +54,20 @@ class ReceiveGate {
       return null;
     }
     _tickets.remove(token);
+    _spent[token!] = ticket.batch;
     ticket.batch
       ..lastUse = _clock()
       ..moving += 1;
     return Upload._(this, ticket.batch, ticket.file);
+  }
+
+  /// The batch that the used [token] belonged to, for the sender it was issued
+  /// to alone.
+  ({Offer offer, bool blocked})? spent(String? token, String senderAddress, String fingerprint) {
+    final batch = _spent[token];
+    return batch == null || batch.address != senderAddress || batch.fingerprint != fingerprint
+        ? null
+        : (offer: batch.offer, blocked: batch.blocked);
   }
 
   /// Whether a batch from [fingerprint] still has a file to come or moving.
@@ -65,16 +78,17 @@ class ReceiveGate {
         (b.moving > 0 || _tickets.values.any((t) => identical(t.batch, b))));
   }
 
-  /// Whether a file of the batch accepted from [offer] is moving now.
-  bool isMoving(Offer offer) => _batches.any((b) => identical(b.offer, offer) && b.moving > 0);
-
   /// Ends every batch whose sender [turnedAway] now refuses: none of its
-  /// tokens is accepted again, and a file of it moving now stops.
-  void revokeWhere(bool Function(ChatPeer sender) turnedAway) {
+  /// tokens is accepted again, and a file of it moving now stops. Returns
+  /// what was offered in them.
+  List<Offer> revokeWhere(bool Function(ChatPeer sender) turnedAway) {
+    final ended = <Offer>[];
     for (final b in _batches.where((b) => turnedAway(chatPeer(b.fingerprint, b.senderId, b.address))).toList()) {
       b.blocked = true;
       _revoke(b);
+      ended.add(b.offer);
     }
+    return ended;
   }
 
   void _revoke(_Batch batch) {
@@ -99,6 +113,7 @@ class ReceiveGate {
 
   void _dropExpired() {
     _tickets.removeWhere((_, t) => _isExpired(t.batch));
+    _spent.removeWhere((_, b) => _isExpired(b));
     _batches.removeWhere(_isExpired);
   }
 }
@@ -114,9 +129,6 @@ class Upload {
   /// Tells this file's batch from any other, even one accepted meanwhile.
   int get batchId => _batch.id;
 
-  /// The user's cancel count when the batch was accepted.
-  int get cancels => _batch.cancels;
-
   /// The offer the user accepted, which owns the progress shown for it.
   Offer get offer => _batch.offer;
 
@@ -131,7 +143,10 @@ class Upload {
 
   bool _finished = false;
 
-  /// The receiving user cancelled: no other file of this batch is accepted.
+  /// Every file of the batch came: nobody will ask why it stopped.
+  void batchComplete() => _gate._spent.removeWhere((_, b) => identical(b, _batch));
+
+  /// The batch stopped: no other file of it is accepted.
   void revokeBatch() => _gate._revoke(_batch);
 
   /// The batch was ended while this file moved: the receiving user
@@ -155,10 +170,9 @@ class Upload {
 }
 
 class _Batch {
-  _Batch(this.offer, this.lastUse, this.id, this.cancels);
+  _Batch(this.offer, this.lastUse, this.id);
   final Offer offer;
   final int id;
-  final int cancels;
   String get address => offer.senderAddress;
   String get fingerprint => offer.senderFingerprint;
   String get senderName => offer.senderName;

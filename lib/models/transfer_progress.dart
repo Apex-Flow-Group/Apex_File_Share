@@ -1,4 +1,7 @@
+import '../core/text/isolate_ltr.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../utils/file_utils.dart';
+
 enum TransferStatus {
   idle,
   connecting,
@@ -48,15 +51,7 @@ class TransferProgress {
     return Duration(seconds: (remaining / speed).round());
   }
   
-  String get speedFormatted {
-    if (speed < 1024) {
-      return '${speed.toStringAsFixed(0)} B/s';
-    }
-    if (speed < 1024 * 1024) {
-      return '${(speed / 1024).toStringAsFixed(1)} KB/s';
-    }
-    return '${(speed / 1024 / 1024).toStringAsFixed(1)} MB/s';
-  }
+  String get speedFormatted => isolateLtr('${FileUtils.formatSize(speed.round())}/s');
   
   String remainingTimeFormatted(AppLocalizations l10n) {
     final seconds = remainingTime.inSeconds;

@@ -42,5 +42,6 @@ abstract final class ApexIcons {
   static const versionDiffers = Icons.system_update_rounded;
   static const busy = Icons.hourglass_top_rounded;
   static const network = Icons.wifi_rounded;
+  static const startFailed = Icons.wifi_tethering_off_rounded;
   static const direct = Icons.sensors_rounded;
 }

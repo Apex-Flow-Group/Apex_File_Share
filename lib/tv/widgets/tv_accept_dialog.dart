@@ -5,7 +5,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/apex_colors.dart';
 import '../../shared/apex_icons.dart';
 import '../../shared/closes_with_request.dart';
-import '../../shared/file_ui_utils.dart';
+import '../../utils/file_utils.dart';
 import 'tv_focusable_widgets.dart';
 
 /// Asks the TV user, with the remote, whether to receive [request].
@@ -102,7 +102,7 @@ class TVAcceptDialog extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 14)),
                 if (request.fileSize > 0)
-                  Text(FileUiUtils.formatFileSize(request.fileSize),
+                  Text(FileUtils.formatSize(request.fileSize),
                       style: TextStyle(
                           fontWeight: FontWeight.w600, color: c.info, fontSize: 13)),
                 const SizedBox(height: 20),

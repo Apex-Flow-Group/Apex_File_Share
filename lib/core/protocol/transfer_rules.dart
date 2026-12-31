@@ -20,6 +20,10 @@ class TransferRules {
   /// dropped, so a stalled sender cannot hold the door or its batch open.
   static const bodyIdleLimit = Duration(seconds: 60);
 
+  /// How long a receiver on a slow disk may still be copying a file to its
+  /// place after the last byte came; its sender waits that much longer.
+  static Duration copyTime(int fileSize) => Duration(seconds: fileSize ~/ (2 * 1024 * 1024));
+
   /// Tokens of an accepted batch expire when no file starts for this long.
   static const tokenIdleLimit = Duration(minutes: 5);
 

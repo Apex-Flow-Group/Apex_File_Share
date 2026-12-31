@@ -294,7 +294,7 @@ class _UpdateRow extends StatelessWidget {
         final sub = switch (state) {
           DesktopUpdateState.downloading => l10n.downloading,
           DesktopUpdateState.waitingForIdle => l10n.desktopUpdateAfterTransfer,
-          _ => l10n.desktopUpdateRestart,
+          _ => l10n.updateTapToRestart,
         };
         final ready = state == DesktopUpdateState.ready;
         Future<void> restart() => restartToUpdate(context);

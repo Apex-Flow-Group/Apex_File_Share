@@ -50,6 +50,17 @@ class DesktopNotificationService {
     await n.show();
   }
 
+  Future<void> showReceiveBrokenOff(String fromDevice) async {
+    if (!_isDesktop) {
+      return;
+    }
+    final n = LocalNotification(
+      title: _l10n.receiveBrokenOff,
+      body: _l10n.fromSender(fromDevice),
+    );
+    await n.show();
+  }
+
   Future<void> showFileSent(String fileName) async {
     if (!_isDesktop) {
       return;

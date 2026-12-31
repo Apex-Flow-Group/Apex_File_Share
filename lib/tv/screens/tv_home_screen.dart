@@ -11,8 +11,10 @@ import '../../services/desktop_notification_service.dart';
 import '../../services/file_storage_service.dart';
 import '../../services/pinned_devices_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/transfer_progress_service.dart';
 import '../../shared/apex_colors.dart';
 import '../../shared/apex_icons.dart';
+import '../../shared/apex_snackbar.dart';
 import '../../shared/device_card.dart';
 import '../../utils/apex_logger.dart';
 import '../widgets/tabs/tv_files_tab.dart';
@@ -123,6 +125,11 @@ class _TVHomeScreenState extends State<TVHomeScreen> {
       if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
         setState(() => _selectedIndex = 0);
         openDeviceCard(thread.key);
+      }
+    });
+    TransferProgressService().receiveBrokenOff.listen((name) {
+      if (mounted) {
+        ApexSnackBar.error(context, AppLocalizations.of(context).receiveBrokenOffFrom(name));
       }
     });
     core.fileReceivedStream.listen((e) {

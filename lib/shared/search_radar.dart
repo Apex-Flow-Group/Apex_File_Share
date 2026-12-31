@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'apex_icons.dart';
+
 /// The turning radar of a send tab with no device to show. One loop repaints
 /// the rings and the sweep alone; nothing is rebuilt, and nothing around them
 /// is painted again.
@@ -117,7 +119,7 @@ class _SearchRadarState extends State<SearchRadar> {
           child: Icon(
             widget._moves
                 ? Icons.wifi_tethering_rounded
-                : Icons.wifi_tethering_off_rounded,
+                : ApexIcons.startFailed,
             size: widget._icon,
             color: color,
           ),

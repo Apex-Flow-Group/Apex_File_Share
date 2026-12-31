@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import '../../features/send/data/send_http.dart';
 import '../../features/send/ui/send_outcome_message.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/device.dart';
+import '../../models/transfer_progress.dart';
 import '../../services/clipboard_monitor_service.dart';
 import '../../services/desktop_notification_service.dart';
 import '../../services/transfer_progress_service.dart';
@@ -21,6 +23,7 @@ import '../../shared/apex_icons.dart';
 import '../../shared/apex_snackbar.dart';
 import '../../shared/device_card.dart';
 import '../../shared/framed_capsule_input.dart' show CapsuleAction;
+import '../../utils/file_utils.dart';
 import '../../utils/path_name.dart';
 import '../screens/share_browser_screen.dart';
 import 'chat_card_parts.dart';
@@ -67,7 +70,7 @@ class ConnectionWidget extends StatefulWidget {
 class _ConnectionWidgetState extends State<ConnectionWidget>
     with SingleTickerProviderStateMixin, ConnectionSendActions {
   _Status _status = _Status.idle;
-  bool _cancelledByUser = false;
+  StreamSubscription<TransferProgress?>? _progressSub;
   late AnimationController _sendAnim;
 
   @override
@@ -86,29 +89,22 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
       duration: const Duration(milliseconds: 600),
     );
     final svc = TransferProgressService();
-    if (svc.isSending &&
-        svc.isTransferring &&
-        svc.targetDeviceId == widget.device.id) {
+    if (svc.targetDeviceId == widget.device.id) {
+      // The card was built again during its send, whose own code no longer
+      // reaches it.
       _status = _Status.sending;
-    }
-    svc.progressStream.listen((p) {
-      if (!mounted) {
-        return;
-      }
-      if (_cancelledByUser) {
-        if (p == null) {
-          _cancelledByUser = false;
+      _progressSub = svc.progressStream.listen((_) {
+        if (svc.sending == null) {
+          setState(() => _status = _Status.idle);
+          _progressSub?.cancel();
         }
-        return;
-      }
-      if (p == null && _status == _Status.sending) {
-        setState(() => _status = _Status.idle);
-      }
-    });
+      });
+    }
   }
 
   @override
   void dispose() {
+    _progressSub?.cancel();
     _sendAnim.dispose();
     super.dispose();
   }
@@ -339,14 +335,13 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
       final ok = outcome == SendOutcome.sent;
       if (mounted) {
         showSendOutcome(context, outcome,
-            sent: AppLocalizations.of(context).fileSentSuccess,
-            failed: AppLocalizations.of(context).fileSendFailed);
+            sent: AppLocalizations.of(context).sendComplete,
+            failed: AppLocalizations.of(context).sendFailed);
         if (ok) {
           widget.onPendingFileSent?.call();
         }
       }
     } finally {
-      TransferProgressService().clearProgress();
       if (mounted) {
         setIdle();
       }
@@ -365,8 +360,8 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
       final ok = outcome == SendOutcome.sent;
       if (mounted) {
         showSendOutcome(context, outcome,
-            sent: AppLocalizations.of(context).fileSentSuccess,
-            failed: AppLocalizations.of(context).fileSendFailed);
+            sent: AppLocalizations.of(context).sendComplete,
+            failed: AppLocalizations.of(context).sendFailed);
         if (ok) {
           widget.onSharedFilesSent?.call();
         }
@@ -377,7 +372,6 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
       await DesktopNotificationService.instance
           .showSendResult(outcome, label);
     } finally {
-      TransferProgressService().clearProgress();
       if (mounted) {
         setIdle();
       }
@@ -397,8 +391,8 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
       final ok = outcome == SendOutcome.sent;
       if (mounted) {
         showSendOutcome(context, outcome,
-            sent: AppLocalizations.of(context).fileSentSuccess,
-            failed: AppLocalizations.of(context).fileSendFailed);
+            sent: AppLocalizations.of(context).sendComplete,
+            failed: AppLocalizations.of(context).sendFailed);
         if (ok) {
           widget.onClipboardItemSent?.call();
           // نظّف الصور المؤقتة بعد الإرسال الناجح
@@ -408,7 +402,6 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
       await DesktopNotificationService.instance
           .showSendResult(outcome, label);
     } finally {
-      TransferProgressService().clearProgress();
       if (mounted) {
         setIdle();
       }
@@ -429,11 +422,9 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
 
   Widget _buildSendingState() {
     return TransferProgressIndicator(
-      onCancel: () {
-        _cancelledByUser = true;
-        TransferProgressService().cancelTransfer();
-        setState(() => _status = _Status.idle);
-      },
+      // The card stays busy until the send has really stopped: idle before
+      // that, it would let another start under the first one's end.
+      onCancel: TransferProgressService().cancelTransfer,
     );
   }
 }
@@ -542,16 +533,6 @@ class _ClipboardBannerState extends State<_ClipboardBanner> {
     }
   }
 
-  String _formatSize(int bytes) {
-    if (bytes < 1024) {
-      return '$bytes B';
-    }
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-
   String get _typeLabel {
     final l10n = AppLocalizations.of(context);
     if (widget.item.type == ClipboardItemType.image) {
@@ -644,7 +625,7 @@ class _ClipboardBannerState extends State<_ClipboardBanner> {
                           widget.item.type != ClipboardItemType.text) ...[
                         const SizedBox(width: 6),
                         Text(
-                          _formatSize(_fileSizeBytes!),
+                          FileUtils.formatSize(_fileSizeBytes!),
                           style: TextStyle(
                             fontSize: 11,
                             color: c.inkSoft,

@@ -258,8 +258,14 @@ class DiscoveryService {
         onConnectionResult: (endpointId, status) {
           ApexLogger.instance
               .log('NEARBY', 'Connection result: $status', LogLevel.info);
+          // Refused or given up before it was made: no disconnect follows, and
+          // our user may still be asked about it.
+          if (status != Status.CONNECTED) {
+            ApexCore.instance.handleNearbyDisconnected(endpointId);
+          }
         },
         onDisconnected: (endpointId) {
+          ApexCore.instance.handleNearbyDisconnected(endpointId);
           _deviceLostController.add(endpointId);
         },
         serviceId: serviceId,

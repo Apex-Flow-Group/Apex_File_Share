@@ -144,10 +144,19 @@ class _AboutScreenState extends State<AboutScreen> {
         });
   }
 
+  bool _restartFailed = false;
+
   Future<void> _restartDesktopUpdate(BuildContext context) async {
+    setState(() => _restartFailed = false);
     final problem = await restartToUpdate(context);
-    if (problem == DesktopRestartProblem.downloadFailed && mounted) {
-      setState(() => _desktopCheck = _DesktopCheck.downloadFailed);
+    // Said here too: the message bar is behind this sheet.
+    if (problem != null && mounted) {
+      setState(() {
+        _restartFailed = problem == DesktopRestartProblem.notStarted;
+        if (problem == DesktopRestartProblem.downloadFailed) {
+          _desktopCheck = _DesktopCheck.downloadFailed;
+        }
+      });
     }
   }
 
@@ -498,7 +507,7 @@ class _AboutScreenState extends State<AboutScreen> {
                 icon: ApexIcons.restartToUpdate,
                 color: c.success,
                 label: l10n.desktopUpdateTitle(release.version, '${release.build}'),
-                subtitle: l10n.desktopUpdateRestart,
+                subtitle: _restartFailed ? l10n.desktopUpdateFailed : l10n.updateTapToRestart,
                 onTap: () => _restartDesktopUpdate(context),
                 badge: true,
               );

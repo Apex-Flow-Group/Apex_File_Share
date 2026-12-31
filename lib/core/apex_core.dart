@@ -334,7 +334,8 @@ class ApexCore {
       }
       _discoveredDevices.remove(id);
       _heardAt.forget(id);
-      _nearby.forget(id);
+      // Its Nearby connection may still be up, with the name agreed to: only a
+      // disconnect ends that.
       _devicesController.add(devices);
     });
 
@@ -468,18 +469,8 @@ class ApexCore {
   Future<SendOutcome> sendFile(String filePath, Device target) =>
       sendFileWithName(filePath, _extractFileName(filePath), target);
 
-  Future<SendOutcome> sendFileWithName(
-      String filePath, String fileName, Device target) async {
-    if (target.versionMismatch) {
-      return SendOutcome.updateRequired;
-    }
-    final f = File(filePath);
-    if (!await f.exists()) {
-      return SendOutcome.failed;
-    }
-    final files = [(path: filePath, name: fileName, size: await f.length())];
-    return _sendBatch(files, target);
-  }
+  Future<SendOutcome> sendFileWithName(String filePath, String fileName, Device target) =>
+      sendNamedFiles([(path: filePath, name: fileName)], target);
 
   Future<SendOutcome> sendFiles(List<String> filePaths, Device target) async {
     if (target.versionMismatch) {
@@ -500,19 +491,28 @@ class ApexCore {
     if (target.versionMismatch) {
       return SendOutcome.updateRequired;
     }
-    final files = <({String path, String name, int size})>[];
-    for (final n in named) {
-      final f = File(n.path);
-      if (!await f.exists()) {
-        continue;
+    // Open while up to a thousand sizes are read: a cancel then holds for the
+    // send, whose chat line says so.
+    final reading = TransferProgressService().startBatch(named.length, targetDeviceId: target.id);
+    try {
+      final files = <({String path, String name, int size})>[];
+      for (final n in named) {
+        final f = File(n.path);
+        // Without it the user would read that everything was sent.
+        if (!await f.exists()) {
+          ApexLogger.instance.log('SEND', 'Nothing sent: ${n.name} is gone', LogLevel.warning);
+          return SendOutcome.fileMissing;
+        }
+        files.add((path: n.path, name: n.name, size: await f.length()));
       }
-      files.add((path: n.path, name: n.name, size: await f.length()));
-    }
-    if (files.isEmpty) {
-      return SendOutcome.failed;
-    }
+      if (files.isEmpty) {
+        return SendOutcome.failed;
+      }
 
-    return _sendBatch(files, target);
+      return await reading.run(() => _sendBatch(files, target));
+    } finally {
+      reading.end();
+    }
   }
 
   /// Every send over the network goes through the chat, so it shows there as
@@ -544,6 +544,9 @@ class ApexCore {
   }
 
   // ─── Nearby incoming connection ────────────────────────────────────────────
+
+  /// A phone that had connected to us is gone, whatever else is moving.
+  void handleNearbyDisconnected(String endpointId) => _nearby.forget(endpointId);
 
   void handleIncomingConnectionInitiated(String endpointId, String endpointName) async {
     final accepted = await _nearby.answerConnection(endpointId, endpointName);

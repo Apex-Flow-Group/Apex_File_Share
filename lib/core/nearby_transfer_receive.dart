@@ -20,7 +20,17 @@ extension NearbyTransferReceive on NearbyTransfer {
       return;
     }
     if (msg is Map && msg['type'] == NearbyMessage.answer) {
-      _pendingRequests.remove(endpointId)?.complete(msg);
+      final pending = _pendingRequests[endpointId];
+      if (pending != null && pending.id == msg['id']) {
+        _pendingRequests.remove(endpointId);
+        pending.answer.complete(msg);
+      }
+      return;
+    }
+    if (msg is Map && msg['type'] == NearbyMessage.stop) {
+      // Before its offer is answered it withdraws the question.
+      door.senderStopped(endpointId);
+      _incoming[endpointId]?.senderStopped(stopGrace);
       return;
     }
     await door.onMessage(endpointId, msg);
@@ -32,28 +42,32 @@ extension NearbyTransferReceive on NearbyTransfer {
   }
 
   Future<void> _handleFilePayload(String endpointId, Payload payload) async {
-    if (!door.expectsFile(endpointId)) {
+    final incoming = _incoming[endpointId];
+    if (incoming == null || !incoming.batch.isOpen || !door.expectsFile(endpointId)) {
       ApexLogger.instance.log(
           'NEARBY', 'FILE payload with no accepted offer dropped: $endpointId', LogLevel.warning);
       await _cancelPayload(payload.id);
       return;
     }
-    final progress = TransferProgressService();
+    final batch = incoming.batch..fileStarted();
     final started = DateTime.now();
-    final cancels = _cancelsAtAccept[endpointId];
+
+    // Cancelled, or its sender is gone. At once, not at the next update: a
+    // stalled payload sends none, and would go on writing unseen.
+    unawaited(batch.whenEnded.then((_) async {
+      if (_transferCallbacks.remove(payload.id) != null) {
+        batch.fileStopped();
+        await _cancelPayload(payload.id);
+        await _deleteRaw(payload);
+      }
+    }));
 
     _transferCallbacks[payload.id] = (update) async {
       final done = update.status == PayloadStatus.SUCCESS ||
           update.status == PayloadStatus.FAILURE ||
           update.status == PayloadStatus.CANCELED;
-      if (progress.receiveCancels != cancels) {
-        _transferCallbacks.remove(payload.id);
-        _forgetBatch(endpointId, cancels);
-        await (done ? _deleteRaw(payload) : _cancelPayload(payload.id));
-        return;
-      }
       if (!done) {
-        progress.updateProgress(TransferProgress(
+        batch.update(TransferProgress(
           fileName: door.announced(endpointId, payload.id)?.name ?? '',
           totalBytes: update.totalBytes,
           transferredBytes: update.bytesTransferred,
@@ -64,62 +78,65 @@ extension NearbyTransferReceive on NearbyTransfer {
       }
 
       _transferCallbacks.remove(payload.id);
-      final file = await door.takeFile(endpointId, payload.id);
-      final ok = update.status == PayloadStatus.SUCCESS;
-      final temp = ok && file != null ? await _receivedFile(payload) : null;
-      final wrongSize = file == null || temp == null || await temp.length() != file.size;
-      // Read again: a big file is copied above, and the user may cancel meanwhile.
-      final cancelled = progress.receiveCancels != cancels;
-      if (wrongSize || cancelled) {
-        await _deleteQuietly(temp);
+      if (update.status != PayloadStatus.SUCCESS) {
+        batch.fileStopped();
+        ApexLogger.instance.log(
+            'NEARBY', 'Payload ${payload.id} did not arrive (${update.status})', LogLevel.warning);
         await _deleteRaw(payload);
-        if (cancelled) {
-          _forgetBatch(endpointId, cancels);
-        } else if (!ok) {
-          progress.clearProgress();
-        }
-        ApexLogger.instance.log('NEARBY',
-            'Payload ${payload.id} not saved (status=${update.status}, accepted=${file != null})',
-            LogLevel.warning);
+        // The sender ends its batch at the first file that did not go.
+        incoming.senderStopped(stopGrace);
         return;
       }
-      try {
-        final path = await place(temp, file.name);
-        _finished(endpointId, file.name, file.size, path);
-      } catch (e) {
-        await _deleteQuietly(temp);
-        progress.clearProgress();
-        ApexLogger.instance.log('NEARBY', 'Save error: $e', LogLevel.error);
+      incoming.savingStarted();
+      final (:file, :path) = await _save(endpointId, payload, incoming);
+      batch.fileStopped();
+      incoming.savingEnded(saved: file == null ? null : path != null);
+      if (file != null && path != null) {
+        onFileReceived(FileReceivedEvent(
+          fileName: file.name,
+          fileSize: file.size,
+          fromDevice: batch.senderDeviceName ?? endpointId,
+          filePath: path,
+          isLastInBatch: batch.allFilesEnded,
+          batchTotal: batch.totalFiles,
+          batchIndex: batch.currentFileIndex,
+        ));
       }
     };
   }
 
-  /// The rest of a cancelled batch is refused too, unless a newer one was
-  /// accepted from the same phone since.
-  void _forgetBatch(String endpointId, int? cancels) {
-    if (_cancelsAtAccept[endpointId] == cancels) {
-      door.forget(endpointId);
+  /// Moves a payload that came whole to where the user finds it. No file when
+  /// it is none of this batch; no path when it was not saved.
+  Future<({OfferedFile? file, String? path})> _save(
+      String endpointId, Payload payload, _Incoming incoming) async {
+    File? temp;
+    OfferedFile? file;
+    try {
+      final taken = await door.takeFile(endpointId, payload.id);
+      file = incoming.offer.files.any((f) => identical(f, taken)) ? taken : null;
+      temp = file == null ? null : await _receivedFile(payload);
+      final accepted = file != null && temp != null && await temp.length() == file.size;
+      // Read here: a big file is copied above, and the user may cancel meanwhile.
+      if (accepted && incoming.batch.isOpen) {
+        return (file: file, path: await place(temp, file.name));
+      }
+      ApexLogger.instance.log('NEARBY',
+          'Payload ${payload.id} not saved (accepted=$accepted, still wanted=${incoming.batch.isOpen})',
+          LogLevel.warning);
+    } catch (e) {
+      ApexLogger.instance.log('NEARBY', 'Save error: $e', LogLevel.error);
     }
+    await _deleteQuietly(temp);
+    await _deleteRaw(payload);
+    return (file: file, path: null);
   }
 
-  void _finished(String endpointId, String name, int size, String path) {
-    final progress = TransferProgressService()..nextFile();
-    final isLast = progress.currentFileIndex >= progress.totalFiles;
-    final sender = progress.senderDeviceName ?? endpointId;
-    final total = progress.totalFiles;
-    final index = progress.currentFileIndex;
-    if (isLast) {
-      progress.clearProgress();
+  /// The rest of [incoming] is refused, unless a newer batch was accepted from
+  /// the same phone since.
+  void _forgetBatch(String endpointId, _Incoming incoming) {
+    if (identical(_incoming[endpointId], incoming)) {
+      door.endBatch(endpointId);
     }
-    onFileReceived(FileReceivedEvent(
-      fileName: name,
-      fileSize: size,
-      fromDevice: sender,
-      filePath: path,
-      isLastInBatch: isLast,
-      batchTotal: total,
-      batchIndex: index,
-    ));
   }
 
   /// The received bytes as a file of our own. Temp names never use the

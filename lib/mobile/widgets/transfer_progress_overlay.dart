@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../models/transfer_progress.dart';
 import '../../services/transfer_progress_service.dart';
 import '../../shared/apex_colors.dart';
+import '../../utils/file_utils.dart';
 
 /// يعرض شريط تقدم الاستقبال عائماً فوق كل شيء
 /// يُستدعى مرة واحدة في main.dart كـ wrapper
@@ -48,6 +50,7 @@ class _ReceiveProgressFloatingState extends State<_ReceiveProgressFloating>
   late Animation<Offset> _slideAnim;
 
   TransferProgress? _progress;
+  late final StreamSubscription<TransferProgress?> _progressSub;
 
   @override
   void initState() {
@@ -62,14 +65,10 @@ class _ReceiveProgressFloatingState extends State<_ReceiveProgressFloating>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic));
 
-    _svc.progressStream.listen((p) {
-      if (!mounted) {
-        return;
-      }
-      // أظهر فقط عند الاستقبال (ليس الإرسال)
-      final show = p != null && !_svc.isSending;
-      setState(() => _progress = show ? p : null);
-      if (show) {
+    _progressSub = _svc.progressStream.listen((_) {
+      final p = _svc.receiving?.progress;
+      setState(() => _progress = p);
+      if (p != null) {
         _anim.forward();
       } else {
         _anim.reverse();
@@ -79,6 +78,7 @@ class _ReceiveProgressFloatingState extends State<_ReceiveProgressFloating>
 
   @override
   void dispose() {
+    _progressSub.cancel();
     _anim.dispose();
     super.dispose();
   }
@@ -180,10 +180,9 @@ class _ReceiveProgressFloatingState extends State<_ReceiveProgressFloating>
                               decoration: TextDecoration.none,
                             ),
                           ),
-                          if (_svc.senderDeviceName != null &&
-                              _svc.senderDeviceName!.isNotEmpty)
+                          if (_svc.receiving?.senderDeviceName case final sender? when sender.isNotEmpty)
                             Text(
-                              '← ${_svc.senderDeviceName}',
+                              AppLocalizations.of(context).fromSender(sender),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -194,7 +193,10 @@ class _ReceiveProgressFloatingState extends State<_ReceiveProgressFloating>
                               ),
                             ),
                           Text(
-                            '${_formatSize(p.transferredBytes)} / ${_formatSize(p.totalBytes)}  •  ${p.speedFormatted}',
+                            '${FileUtils.formatSize(p.transferredBytes)} / ${FileUtils.formatSize(p.totalBytes)}  •  ${p.speedFormatted}',
+                            // Numbers with Latin units: in Arabic order the
+                            // first number moves to the end of the line.
+                            textDirection: TextDirection.ltr,
                             style: TextStyle(
                               fontSize: 11,
                               color: c.inkSoft,
@@ -220,16 +222,20 @@ class _ReceiveProgressFloatingState extends State<_ReceiveProgressFloating>
                     GestureDetector(
                       onTap: () => _svc.cancelReceive(),
                       child: Container(
-                        width: 28,
-                        height: 28,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: c.critical.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 16,
-                          color: c.critical,
+                        child: Text(
+                          AppLocalizations.of(context).cancel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: c.critical,
+                            decoration: TextDecoration.none,
+                          ),
                         ),
                       ),
                     ),
@@ -262,12 +268,5 @@ class _ReceiveProgressFloatingState extends State<_ReceiveProgressFloating>
         ),
       ),
     );
-  }
-
-  String _formatSize(int bytes) {
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(0)} KB';
-    }
-    return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
   }
 }

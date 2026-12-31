@@ -11,7 +11,6 @@ import '../../../features/send/ui/send_outcome_message.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../models/device.dart';
 import '../../../services/desktop_notification_service.dart';
-import '../../../services/transfer_progress_service.dart';
 import '../../../shared/apex_icons.dart';
 import '../../../shared/device_card.dart';
 import '../../../utils/path_name.dart';
@@ -135,15 +134,14 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
     final outcome = await ApexCore.instance.sendFiles(paths, widget.device);
     if (mounted) {
       showSendOutcome(context, outcome,
-          sent: l10n.fileSentSuccess,
-          failed: l10n.fileSendFailed);
+          sent: l10n.sendComplete,
+          failed: l10n.sendFailed);
     }
     final label = paths.length == 1
         ? fileNameOf(paths.first)
         : l10n.clipboardFileCount(paths.length);
     await DesktopNotificationService.instance
         .showSendResult(outcome, label);
-    TransferProgressService().clearProgress();
   }
 
   Future<void> _sendApp() async {
@@ -161,9 +159,8 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
     }
     final l10n = AppLocalizations.of(context);
     showSendOutcome(context, outcome,
-        sent: l10n.appSent,
+        sent: l10n.sendComplete,
         failed: l10n.sendFailed);
-    TransferProgressService().clearProgress();
   }
 
   Future<void> _sendFolder() async {
@@ -210,7 +207,6 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
           .showSendResult(outcome, label);
     } finally {
       closeCompressing();
-      TransferProgressService().clearProgress();
     }
   }
 }

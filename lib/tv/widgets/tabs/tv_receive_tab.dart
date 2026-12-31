@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../../models/transfer_progress.dart';
 import '../../../services/transfer_progress_service.dart';
 import '../../../shared/apex_colors.dart';
 import '../../../shared/apex_header.dart';
+import '../../../shared/apex_icons.dart';
 import '../../../shared/apex_snackbar.dart';
 import '../tv_focusable_widgets.dart';
 
@@ -34,7 +37,6 @@ class TVReceiveTab extends StatefulWidget {
 class _TVReceiveTabState extends State<TVReceiveTab>
     with SingleTickerProviderStateMixin {
   bool _isReceiving = false;
-  bool _cancelledByUser = false;
   late AnimationController _pulseAnim;
   late final FocusNode _copyFocus;
   final FocusNode _cancelFocus = FocusNode(debugLabel: 'cancel-receive');
@@ -48,21 +50,12 @@ class _TVReceiveTabState extends State<TVReceiveTab>
       duration: const Duration(milliseconds: 1400),
     );
 
-    TransferProgressService().progressStream.listen((p) {
-      if (!mounted) {
-        return;
-      }
-      if (_cancelledByUser) {
-        if (p == null) {
-          _cancelledByUser = false;
-        }
-        return;
-      }
-      final svc = TransferProgressService();
-      _setReceiving(
-          !svc.isSending && p?.status == TransferStatus.transferring);
-    });
+    _progressSub = TransferProgressService().progressStream.listen((_) =>
+        _setReceiving(TransferProgressService().receiving?.progress?.status ==
+            TransferStatus.transferring));
   }
+
+  late final StreamSubscription<TransferProgress?> _progressSub;
 
   /// The card pulses only while receiving: a controller left repeating
   /// redraws the window on every frame, seen or not.
@@ -77,6 +70,7 @@ class _TVReceiveTabState extends State<TVReceiveTab>
 
   @override
   void dispose() {
+    _progressSub.cancel();
     _pulseAnim.dispose();
     if (widget.contentFocusNode == null) {
       _copyFocus.dispose();
@@ -144,7 +138,7 @@ class _TVReceiveTabState extends State<TVReceiveTab>
                 color: c.warning.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(28),
               ),
-              child: Icon(Icons.wifi_off_rounded,
+              child: Icon(ApexIcons.startFailed,
                   size: 64, color: c.warning),
             ),
             const SizedBox(height: 24),
@@ -264,12 +258,12 @@ class _TVReceiveTabState extends State<TVReceiveTab>
     return StreamBuilder<TransferProgress?>(
       stream: TransferProgressService().progressStream,
       builder: (context, snapshot) {
-        final p = snapshot.data;
-        final svc = TransferProgressService();
-        if (svc.isSending) {
+        final receiving = TransferProgressService().receiving;
+        final p = receiving?.progress;
+        if (receiving == null) {
           return _buildReadyContent(AppLocalizations.of(context));
         }
-        final senderName = svc.senderDeviceName;
+        final senderName = receiving.senderDeviceName;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -315,7 +309,6 @@ class _TVReceiveTabState extends State<TVReceiveTab>
               TVFocusableButton(
                 focusNode: _cancelFocus,
                 onTap: () {
-                  _cancelledByUser = true;
                   TransferProgressService().cancelReceive();
                   _setReceiving(false);
                 },

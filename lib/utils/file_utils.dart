@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_filex/open_filex.dart';
 
+import '../core/text/isolate_ltr.dart';
 import '../platform/open_with_app.dart';
 import '../platform/reveal_in_folder.dart';
 
@@ -15,22 +16,15 @@ class FileUtils {
   /// and isolated left-to-right so a leading "/" does not jump to the other
   /// end of an Arabic sentence.
   static String displayPath(String path) =>
-      '${String.fromCharCode(0x2066)}'
-      '${path.replaceFirst('/storage/emulated/0/', '')}'
-      '${String.fromCharCode(0x2069)}';
+      isolateLtr(path.replaceFirst('/storage/emulated/0/', ''));
 
-  static String formatSize(int bytes) {
-    if (bytes < 1024) {
-      return '$bytes B';
-    }
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(1)} GB';
-  }
+  /// Isolated left-to-right: in an Arabic line "38.1 MB" reads "MB 38.1".
+  static String formatSize(int bytes) => isolateLtr(switch (bytes) {
+        < 1024 => '$bytes B',
+        < 1024 * 1024 => '${(bytes / 1024).toStringAsFixed(1)} KB',
+        < 1024 * 1024 * 1024 => '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB',
+        _ => '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(1)} GB',
+      });
   
   static IconData getFileIcon(String fileName) {
     final ext = fileName.split('.').last.toLowerCase();

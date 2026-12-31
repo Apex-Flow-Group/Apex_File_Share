@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../models/transfer_progress.dart';
 import '../../services/transfer_progress_service.dart';
 import '../../shared/apex_colors.dart';
 
@@ -16,17 +17,21 @@ class TransferProgressIndicator extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final svc = TransferProgressService();
 
-    return StreamBuilder<dynamic>(
+    return StreamBuilder<TransferProgress?>(
       stream: svc.progressStream,
       builder: (context, snapshot) {
-        final p = snapshot.data;
+        final batch = svc.sending;
+        final p = batch?.progress;
+        final stopping = batch?.isCancelled ?? false;
+        final cancelColor = stopping ? c.inactive : c.critical;
         final pct = p?.percentage ?? 0.0;
         final speed = p?.speedFormatted ?? '';
-        final total = svc.totalFiles;
-        final current = svc.currentFileIndex + 1;
+        final total = batch?.totalFiles ?? 1;
+        final ended = batch?.currentFileIndex ?? 0;
+        final current = ended + 1;
         final isBatch = total > 1;
         final batchPct = isBatch
-            ? ((svc.currentFileIndex + (pct / 100)) / total * 100)
+            ? ((ended + (pct / 100)) / total * 100)
                 .clamp(0.0, 100.0)
             : pct;
 
@@ -43,9 +48,13 @@ class TransferProgressIndicator extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isBatch
-                      ? l10n.fileOfTotal(current, total)
-                      : l10n.sending,
+                  stopping
+                      ? l10n.cancelling
+                      : batch?.isZipping ?? false
+                          ? l10n.compressingFolder
+                          : isBatch
+                              ? l10n.fileOfTotal(current, total)
+                              : l10n.sending,
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
@@ -58,21 +67,21 @@ class TransferProgressIndicator extends StatelessWidget {
                     style: TextStyle(fontSize: 11, color: c.inactive)),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: onCancel,
+                onTap: stopping ? null : onCancel,
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: c.critical.withValues(alpha: 0.1),
+                    color: cancelColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                     border:
-                        Border.all(color: c.critical.withValues(alpha: 0.3)),
+                        Border.all(color: cancelColor.withValues(alpha: 0.3)),
                   ),
                   child: Text(
                     l10n.cancel,
                     style: TextStyle(
                       fontSize: 11,
-                      color: c.critical,
+                      color: cancelColor,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -81,10 +90,10 @@ class TransferProgressIndicator extends StatelessWidget {
             ]),
 
             // Current file name
-            if (p?.fileName != null) ...[
+            if (p != null) ...[
               const SizedBox(height: 8),
               Text(
-                p!.fileName,
+                p.fileName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

@@ -8,6 +8,7 @@ import '../../shared/apex_colors.dart';
 import '../../shared/apex_header.dart';
 import '../../shared/apex_icons.dart';
 import '../../utils/apex_logger.dart';
+import '../../utils/file_utils.dart';
 
 /// Bottom sheet for selecting apps to send.
 /// Supports multi-select and sends all selected apps as a single batch.
@@ -217,18 +218,16 @@ class _AppsSelectionSheetState extends State<AppsSelectionSheet> {
                       final isSelected =
                           _selectedPackages.contains(app.packageName);
 
-                      String sizeMB;
+                      String size;
                       try {
-                        final apkFile = File(app.apkPath);
-                        sizeMB = (apkFile.lengthSync() / (1024 * 1024))
-                            .toStringAsFixed(1);
+                        size = FileUtils.formatSize(File(app.apkPath).lengthSync());
                       } catch (_) { // swallow-ok: an unreadable apk shows '?' as its size; a log here would repeat on every rebuild
-                        sizeMB = '?';
+                        size = '?';
                       }
 
                       return _AppTile(
                         app: app,
-                        sizeMB: sizeMB,
+                        size: size,
                         isSelected: isSelected,
                         isDark: isDark,
                         color: color,
@@ -303,7 +302,7 @@ class _AppsSelectionSheetState extends State<AppsSelectionSheet> {
 
 class _AppTile extends StatelessWidget {
   final ApexAppInfo app;
-  final String sizeMB;
+  final String size;
   final bool isSelected;
   final bool isDark;
   final Color color;
@@ -311,7 +310,7 @@ class _AppTile extends StatelessWidget {
 
   const _AppTile({
     required this.app,
-    required this.sizeMB,
+    required this.size,
     required this.isSelected,
     required this.isDark,
     required this.color,
@@ -386,7 +385,7 @@ class _AppTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '$sizeMB MB',
+                    size,
                     style: TextStyle(
                       fontSize: 11,
                       color: c.inkSoft,

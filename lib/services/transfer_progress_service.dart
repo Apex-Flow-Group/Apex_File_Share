@@ -1,5 +1,122 @@
 import 'dart:async';
+
 import '../models/transfer_progress.dart';
+
+/// One batch being sent or received, with its own count, cancel and end.
+/// Several run at once (a send, the network, Nearby): what one does never
+/// touches another.
+class TransferBatch {
+  TransferBatch._(this._service,
+      {required this.isSending,
+      required this.totalFiles,
+      this.isZipping = false,
+      this.targetDeviceId,
+      this.senderDeviceName,
+      this.idleLimit}) {
+    _watchIdle();
+  }
+
+  final TransferProgressService _service;
+  final bool isSending;
+
+  /// Its folder is still being zipped: nothing is sent yet.
+  final bool isZipping;
+  final int totalFiles;
+
+  /// Who it is sent to; null when receiving.
+  final String? targetDeviceId;
+
+  /// Who sends it; null when sending.
+  final String? senderDeviceName;
+
+  /// How long no file may move before the batch counts as broken off: a
+  /// sender that vanishes between two files sends nothing that would end it.
+  final Duration? idleLimit;
+
+  TransferProgress? _progress;
+  TransferProgress? get progress => _progress;
+
+  /// Files already ended.
+  int get currentFileIndex => _currentFileIndex;
+  int _currentFileIndex = 0;
+  bool get allFilesEnded => _currentFileIndex >= totalFiles;
+
+  final _cancel = Completer<void>();
+
+  /// The user here cancelled it. Holds after the batch has ended: a file
+  /// still moving reads it then.
+  bool get isCancelled => _cancel.isCompleted;
+  Future<void> get whenCancelled => _cancel.future;
+
+  bool get isOpen => _service._batches.contains(this);
+
+  final _ended = Completer<void>();
+
+  /// Ended for any reason: what still moves of it is wanted by nobody.
+  Future<void> get whenEnded => _ended.future;
+
+  int _moving = 0;
+  bool get isMoving => _moving > 0;
+  Timer? _idle;
+
+  void _watchIdle() {
+    final limit = idleLimit;
+    if (limit != null) {
+      _idle = Timer(limit, breakOff);
+    }
+  }
+
+  void fileStarted() {
+    _moving++;
+    _idle?.cancel();
+  }
+
+  /// The file is no longer moving, whether it came whole or not.
+  void fileStopped() {
+    _moving--;
+    if (_moving == 0 && isOpen) {
+      _watchIdle();
+    }
+  }
+
+  void update(TransferProgress progress) {
+    if (isOpen) {
+      _progress = progress;
+      _service._changed();
+    }
+  }
+
+  void nextFile() => _currentFileIndex++;
+
+  void end() {
+    _idle?.cancel();
+    if (_service._batches.remove(this)) {
+      _ended.complete();
+      _service._changed();
+    }
+  }
+
+  /// Ends a receiving whose files did not all come, and says so. Nothing is
+  /// said of one that already ended: finished, or cancelled by the user here.
+  void breakOff() {
+    if (isOpen) {
+      end();
+      _service._brokenOff.add(senderDeviceName ?? '');
+    }
+  }
+
+  static const _zoneKey = #transferBatch;
+
+  /// Runs a send this batch prepares (zips, reads its sizes): a cancel of this
+  /// one holds for the batch opened there, and for no other.
+  Future<T> run<T>(Future<T> Function() send) => runZoned(send, zoneValues: {_zoneKey: this});
+
+  void _cancelNow() {
+    if (!isCancelled) {
+      _cancel.complete();
+    }
+  }
+}
 
 class TransferProgressService {
   static final TransferProgressService _instance =
@@ -7,121 +124,101 @@ class TransferProgressService {
   factory TransferProgressService() => _instance;
   TransferProgressService._internal();
 
+  /// The open batches, oldest first.
+  final _batches = <TransferBatch>[];
+
   final _progressController = StreamController<TransferProgress?>.broadcast();
+
+  /// Fires on every change of any batch, with [currentProgress]. A widget that
+  /// draws one direction reads [sending] or [receiving], not the event.
   Stream<TransferProgress?> get progressStream => _progressController.stream;
 
-  TransferProgress? _currentProgress;
-  TransferProgress? get currentProgress => _currentProgress;
+  final _brokenOff = StreamController<String>.broadcast();
 
-  /// The send was cancelled. Only a new send resets it: a receiving that
-  /// starts or ends meanwhile must not bring back the cancelled files.
-  bool _isCancelled = false;
+  /// The sender's name of each receiving that ended without all its files.
+  Stream<String> get receiveBrokenOff => _brokenOff.stream;
 
-  // Multi-file tracking
-  int _totalFiles = 1;
-  int _currentFileIndex = 0;
-  int get totalFiles => _totalFiles;
-  int get currentFileIndex => _currentFileIndex;
+  void _changed() => _progressController.add(currentProgress);
 
-  // حماية أقوى: flag يبقى true طوال فترة الدفعة بما في ذلك الفراغات بين الملفات
-  bool _isBatchActive = false;
-  bool get isBatchActive => _isBatchActive;
+  /// The latest batch with a file moving, else the latest one waiting.
+  static TransferBatch? _shownOf(Iterable<TransferBatch> batches) =>
+      batches.where((b) => b.progress != null).lastOrNull ?? batches.lastOrNull;
 
-  // تحديد اتجاه النقل: إرسال أم استقبال
-  bool _isSending = false;
-  bool get isSending => _isSending;
+  TransferBatch? get _shown => _shownOf(_batches);
+  TransferBatch? get sending => _shownOf(_batches.where((b) => b.isSending));
+  TransferBatch? get receiving => _shownOf(_batches.where((b) => !b.isSending));
 
-  /// معرّف الجهاز المُرسَل إليه (في حالة الإرسال)
-  String? _targetDeviceId;
-  String? get targetDeviceId => _targetDeviceId;
+  TransferProgress? get currentProgress => _shown?.progress;
+  int get totalFiles => _shown?.totalFiles ?? 1;
+  int get currentFileIndex => _shown?.currentFileIndex ?? 0;
+  String? get targetDeviceId => sending?.targetDeviceId;
+  bool get isSending => _shown?.isSending ?? false;
 
-  /// اسم الجهاز المُرسِل (في حالة الاستقبال)
-  String? _senderDeviceName;
-  String? get senderDeviceName => _senderDeviceName;
+  bool get isTransferring => _batches.isNotEmpty;
 
-  /// تهيئة دفعة إرسال مع تحديد الجهاز المستهدف
-  void startBatch(int total, {String? targetDeviceId}) {
-    _receiveOwner = null;
-    _totalFiles = total;
-    _currentFileIndex = 0;
-    _isCancelled = false;
-    _isBatchActive = true;
-    _isSending = true;
-    _targetDeviceId = targetDeviceId;
-    _senderDeviceName = null;
+  /// Opened inside [TransferBatch.run] of a cancelled one, it is cancelled too.
+  TransferBatch startBatch(int total, {String? targetDeviceId, bool isZipping = false}) {
+    final before = Zone.current[TransferBatch._zoneKey] as TransferBatch?;
+    final cancelled = before?.isCancelled ?? false;
+    _isCancelled = cancelled;
+    final batch = TransferBatch._(this,
+        isSending: true, totalFiles: total, targetDeviceId: targetDeviceId, isZipping: isZipping);
+    if (cancelled) {
+      batch._cancelNow();
+    }
+    return _open(batch);
   }
 
-  /// تهيئة استقبال مع تحديد اسم الجهاز المُرسِل وعدد الملفات
-  void startReceive({String? senderDeviceName, int totalFiles = 1, Object? owner}) {
-    _receiveOwner = owner;
-    _isBatchActive = true;
-    _isSending = false;
-    _senderDeviceName = senderDeviceName;
-    _targetDeviceId = null;
-    _totalFiles = totalFiles;
-    _currentFileIndex = 0;
+  TransferBatch startReceive({String? senderDeviceName, int totalFiles = 1, Duration? idleLimit}) =>
+      _open(TransferBatch._(this,
+          isSending: false,
+          totalFiles: totalFiles,
+          senderDeviceName: senderDeviceName,
+          idleLimit: idleLimit));
+
+  TransferBatch _open(TransferBatch batch) {
+    _batches.add(batch);
+    _changed();
+    return batch;
   }
 
-  void nextFile() {
-    _currentFileIndex++;
-  }
+  /// Progress of the batch shown now, or of an unnamed one.
+  void updateProgress(TransferProgress progress) => (_shown ?? startReceive()).update(progress);
 
-  void updateProgress(TransferProgress progress) {
-    _currentProgress = progress;
-    _progressController.add(progress);
-  }
+  void nextFile() => _shown?.nextFile();
 
-  /// The batch whose receiving is shown now; null while sending.
-  Object? _receiveOwner;
-
-  /// Whether the receiving shown now is [owner]'s.
-  bool isReceiving(Object owner) => identical(_receiveOwner, owner);
-
-  /// Ends the receiving of [owner] that broke off. A send or another batch
-  /// started since owns the progress, which is left alone. Progress without
-  /// any batch is what a file still moving showed after its batch was cleared.
-  void endReceive(Object owner) {
-    if (isReceiving(owner) || !_isBatchActive) {
-      clearProgress();
+  /// Ends every batch at once: the service is stopping.
+  void clearProgress() {
+    for (final b in _batches.toList()) {
+      b.end();
     }
   }
 
-  void clearProgress() {
-    _receiveOwner = null;
-    _currentProgress = null;
-    _isBatchActive = false;
-    _isSending = false;
-    _targetDeviceId = null;
-    _senderDeviceName = null;
-    _totalFiles = 1;
-    _currentFileIndex = 0;
-    _progressController.add(null);
-  }
-
-  /// يعيد true إذا كان هناك نقل جارٍ أو دفعة نشطة
-  bool get isTransferring => _currentProgress != null || _isBatchActive;
-
-  void cancelTransfer() {
-    _isCancelled = true;
-  }
-
+  /// The last send was cancelled. Only a new send resets it.
+  bool _isCancelled = false;
   bool get isCancelled => _isCancelled;
 
-  /// How many times the user cancelled receiving. A batch accepted at another
-  /// count than this one is cancelled. Never reset: several batches, from the
-  /// network and from Nearby, may each read a cancel long after it.
-  int _receiveCancels = 0;
-  int get receiveCancels => _receiveCancels;
+  /// The send stays open until its sender has read the cancel and stopped.
+  void cancelTransfer() {
+    _isCancelled = true;
+    for (final b in _batches.where((b) => b.isSending)) {
+      b._cancelNow();
+    }
+    _changed();
+  }
 
-  /// The user sees one receiving, so one cancel ends every batch.
+  /// The user sees one receiving, so one cancel ends every one of them, from
+  /// the network and from Nearby.
   void cancelReceive() {
-    _receiveCancels++;
-    if (!_isSending) {
-      clearProgress();
+    for (final b in _batches.where((b) => !b.isSending).toList()) {
+      b
+        .._cancelNow()
+        ..end();
     }
   }
 
   void dispose() {
     _progressController.close();
+    _brokenOff.close();
   }
 }

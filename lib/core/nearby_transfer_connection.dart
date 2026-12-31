@@ -29,7 +29,7 @@ extension NearbyTransferConnection on NearbyTransfer {
         },
         onDisconnected: (eid) {
           forget(eid);
-          _pendingRequests.remove(eid)?.completeError(StateError('disconnected'));
+          _pendingRequests.remove(eid)?.answer.completeError(StateError('disconnected'));
           _connectCompleters.remove(eid)?.complete(false);
         },
       );
@@ -70,6 +70,15 @@ extension NearbyTransferConnection on NearbyTransfer {
   void forget(String endpointId) {
     connectedEndpoints.remove(endpointId);
     door.forget(endpointId);
+    _incoming.remove(endpointId)?.senderGone();
+  }
+
+  Future<void> _disconnect(String endpointId) async {
+    try {
+      await Nearby().disconnectFromEndpoint(endpointId);
+    } catch (e) {
+      ApexLogger.instance.log('NEARBY', 'Could not disconnect $endpointId: $e', LogLevel.warning);
+    }
   }
 
   Future<void> stopAll() async {

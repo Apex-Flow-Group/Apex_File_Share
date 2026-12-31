@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import '../../../models/transfer_progress.dart';
 import '../../../services/transfer_progress_service.dart';
 import '../../../shared/apex_colors.dart';
 import '../../../shared/apex_header.dart';
+import '../../../shared/apex_icons.dart';
 import '../../../shared/apex_snackbar.dart';
 import '../../screens/settings_sheets.dart';
 
@@ -33,8 +35,6 @@ class ReceiveTab extends StatefulWidget {
 class _ReceiveTabState extends State<ReceiveTab>
     with SingleTickerProviderStateMixin {
   bool _isReceiving = false;
-  bool _cancelledByUser =
-      false; // منع الـ listener من إعادة التشغيل بعد الإلغاء
   late AnimationController _pulseAnim;
 
   @override
@@ -45,23 +45,12 @@ class _ReceiveTabState extends State<ReceiveTab>
       duration: const Duration(milliseconds: 1400),
     );
 
-    TransferProgressService().progressStream.listen((p) {
-      if (!mounted) {
-        return;
-      }
-      // إذا ألغى المستخدم — لا نعيد إظهار الشريط مهما جاء من الـ stream
-      if (_cancelledByUser) {
-        if (p == null) {
-          // الاستقبال انتهى فعلاً — أعد ضبط الـ flag
-          _cancelledByUser = false;
-        }
-        return;
-      }
-      final svc = TransferProgressService();
-      _setReceiving(
-          !svc.isSending && p?.status == TransferStatus.transferring);
-    });
+    _progressSub = TransferProgressService().progressStream.listen((_) =>
+        _setReceiving(TransferProgressService().receiving?.progress?.status ==
+            TransferStatus.transferring));
   }
+
+  late final StreamSubscription<TransferProgress?> _progressSub;
 
   /// The card pulses only while receiving: a controller left repeating
   /// redraws the window on every frame, seen or not.
@@ -76,6 +65,7 @@ class _ReceiveTabState extends State<ReceiveTab>
 
   @override
   void dispose() {
+    _progressSub.cancel();
     _pulseAnim.dispose();
     super.dispose();
   }
@@ -141,7 +131,7 @@ class _ReceiveTabState extends State<ReceiveTab>
                 color: c.warning.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(28),
               ),
-              child: Icon(Icons.wifi_off_rounded,
+              child: Icon(ApexIcons.startFailed,
                   size: 64, color: c.warning),
             ),
             const SizedBox(height: 24),
@@ -265,13 +255,12 @@ class _ReceiveTabState extends State<ReceiveTab>
     return StreamBuilder<TransferProgress?>(
       stream: TransferProgressService().progressStream,
       builder: (context, snapshot) {
-        final p = snapshot.data;
-        final svc = TransferProgressService();
-        // تأكد أن هذا تقدم استقبال وليس إرسال
-        if (svc.isSending) {
+        final receiving = TransferProgressService().receiving;
+        final p = receiving?.progress;
+        if (receiving == null) {
           return _buildReadyContent(AppLocalizations.of(context));
         }
-        final senderName = svc.senderDeviceName;
+        final senderName = receiving.senderDeviceName;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -315,7 +304,6 @@ class _ReceiveTabState extends State<ReceiveTab>
               const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
-                  _cancelledByUser = true;
                   TransferProgressService().cancelReceive();
                   // أخفِ الشريط فوراً
                   _setReceiving(false);

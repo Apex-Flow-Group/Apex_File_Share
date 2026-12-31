@@ -437,9 +437,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get directConnection => 'Nearby';
 
   @override
-  String get appSent => 'App sent';
-
-  @override
   String get skip => 'Skip';
 
   @override
@@ -495,10 +492,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fileSentSuccess => 'File sent successfully';
-
-  @override
-  String get fileSendFailed => 'Failed to send file';
+  String get sendComplete => 'Sent';
 
   @override
   String get from => 'From';
@@ -526,6 +520,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get message => 'Message';
+
+  @override
+  String get cancelling => 'Cancelling…';
 
   @override
   String get sending => 'Sending…';
@@ -643,9 +640,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filesCount => 'Files Count';
-
-  @override
-  String get fileSentSuccessfully => 'File sent successfully';
 
   @override
   String get pickFile => 'Choose a file';
@@ -778,6 +772,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sendReceiverBusy =>
       'The other device is answering another request. Try again shortly';
+
+  @override
+  String get sendFileMissing => 'No file was sent: a file was deleted or moved';
 
   @override
   String get sendCancelled => 'Sending was cancelled';
@@ -1116,6 +1113,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get receiveBrokenOff => 'Receiving didn\'t finish';
+
+  @override
+  String receiveBrokenOffFrom(String name) {
+    return 'Receiving from $name didn\'t finish';
+  }
+
+  @override
   String fromSender(String name) {
     return 'From: $name';
   }
@@ -1154,9 +1159,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String desktopUpdateTitle(String version, String build) {
     return 'New version $version (build $build)';
   }
-
-  @override
-  String get desktopUpdateRestart => 'Restart the app';
 
   @override
   String get desktopUpdateAfterTransfer => 'Installs when the transfer ends';

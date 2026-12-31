@@ -25,6 +25,7 @@ String sendOutcomeMessage(
       SendOutcome.keyChanged => l10n.sendNewKey,
       SendOutcome.unreachable => l10n.sendUnreachable,
       SendOutcome.cancelled => l10n.sendCancelled,
+      SendOutcome.fileMissing => l10n.sendFileMissing,
     };
 
 /// Shows how a send ended; true when everything was sent.
