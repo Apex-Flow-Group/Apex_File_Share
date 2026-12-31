@@ -22,9 +22,10 @@ class ReceiveGate {
   var _nextBatch = 0;
 
   /// Call only after the user accepted [offer]. Tokens follow the file order.
-  List<String> admit(Offer offer) {
+  /// [cancels] is the user's cancel count at that moment, read back from [Upload.cancels].
+  List<String> admit(Offer offer, {int cancels = 0}) {
     _dropExpired();
-    final batch = _Batch(offer, _clock(), _nextBatch++);
+    final batch = _Batch(offer, _clock(), _nextBatch++, cancels);
     _batches.add(batch);
     return [
       for (final file in offer.files) _issue(_Ticket(batch, file)),
@@ -63,6 +64,9 @@ class ReceiveGate {
         b.fingerprint == fingerprint &&
         (b.moving > 0 || _tickets.values.any((t) => identical(t.batch, b))));
   }
+
+  /// Whether a file of the batch accepted from [offer] is moving now.
+  bool isMoving(Offer offer) => _batches.any((b) => identical(b.offer, offer) && b.moving > 0);
 
   /// Ends every batch whose sender [turnedAway] now refuses: none of its
   /// tokens is accepted again, and a file of it moving now stops.
@@ -110,6 +114,9 @@ class Upload {
   /// Tells this file's batch from any other, even one accepted meanwhile.
   int get batchId => _batch.id;
 
+  /// The user's cancel count when the batch was accepted.
+  int get cancels => _batch.cancels;
+
   /// The offer the user accepted, which owns the progress shown for it.
   Offer get offer => _batch.offer;
 
@@ -148,9 +155,10 @@ class Upload {
 }
 
 class _Batch {
-  _Batch(this.offer, this.lastUse, this.id);
+  _Batch(this.offer, this.lastUse, this.id, this.cancels);
   final Offer offer;
   final int id;
+  final int cancels;
   String get address => offer.senderAddress;
   String get fingerprint => offer.senderFingerprint;
   String get senderName => offer.senderName;

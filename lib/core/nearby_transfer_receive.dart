@@ -40,20 +40,19 @@ extension NearbyTransferReceive on NearbyTransfer {
     }
     final progress = TransferProgressService();
     final started = DateTime.now();
+    final cancels = _cancelsAtAccept[endpointId];
 
     _transferCallbacks[payload.id] = (update) async {
       final done = update.status == PayloadStatus.SUCCESS ||
           update.status == PayloadStatus.FAILURE ||
           update.status == PayloadStatus.CANCELED;
+      if (progress.receiveCancels != cancels) {
+        _transferCallbacks.remove(payload.id);
+        _forgetBatch(endpointId, cancels);
+        await (done ? _deleteRaw(payload) : _cancelPayload(payload.id));
+        return;
+      }
       if (!done) {
-        if (progress.isCancelledReceive) {
-          // The rest of the batch is refused too, not only this file.
-          _transferCallbacks.remove(payload.id);
-          door.forget(endpointId);
-          await _cancelPayload(payload.id);
-          progress.clearProgress();
-          return;
-        }
         progress.updateProgress(TransferProgress(
           fileName: door.announced(endpointId, payload.id)?.name ?? '',
           totalBytes: update.totalBytes,
@@ -68,10 +67,15 @@ extension NearbyTransferReceive on NearbyTransfer {
       final file = await door.takeFile(endpointId, payload.id);
       final ok = update.status == PayloadStatus.SUCCESS;
       final temp = ok && file != null ? await _receivedFile(payload) : null;
-      if (file == null || temp == null || await temp.length() != file.size) {
+      final wrongSize = file == null || temp == null || await temp.length() != file.size;
+      // Read again: a big file is copied above, and the user may cancel meanwhile.
+      final cancelled = progress.receiveCancels != cancels;
+      if (wrongSize || cancelled) {
         await _deleteQuietly(temp);
         await _deleteRaw(payload);
-        if (!ok) {
+        if (cancelled) {
+          _forgetBatch(endpointId, cancels);
+        } else if (!ok) {
           progress.clearProgress();
         }
         ApexLogger.instance.log('NEARBY',
@@ -88,6 +92,14 @@ extension NearbyTransferReceive on NearbyTransfer {
         ApexLogger.instance.log('NEARBY', 'Save error: $e', LogLevel.error);
       }
     };
+  }
+
+  /// The rest of a cancelled batch is refused too, unless a newer one was
+  /// accepted from the same phone since.
+  void _forgetBatch(String endpointId, int? cancels) {
+    if (_cancelsAtAccept[endpointId] == cancels) {
+      door.forget(endpointId);
+    }
   }
 
   void _finished(String endpointId, String name, int size, String path) {

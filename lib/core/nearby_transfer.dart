@@ -42,6 +42,9 @@ class NearbyTransfer {
   /// Answers to our own offers, per endpoint.
   final Map<String, Completer<Map>> _pendingRequests = {};
   final Map<int, void Function(PayloadTransferUpdate)> _transferCallbacks = {};
+
+  /// The user's cancel count when the last batch of an endpoint was accepted.
+  final Map<String, int> _cancelsAtAccept = {};
   final Set<String> connectedEndpoints = {};
   final Map<String, Device> discoveredDevices;
   final _random = Random();
@@ -52,8 +55,11 @@ class NearbyTransfer {
     onConnectionRequest: onConnectionRequest,
     send: _sendJson,
     question: question,
-    onAdmitted: (offer) => TransferProgressService().startReceive(
-        senderDeviceName: offer.senderName, totalFiles: offer.files.length),
+    onAdmitted: (offer) {
+      final progress = TransferProgressService();
+      _cancelsAtAccept[offer.senderId] = progress.receiveCancels;
+      progress.startReceive(senderDeviceName: offer.senderName, totalFiles: offer.files.length);
+    },
   );
 
   NearbyTransfer({

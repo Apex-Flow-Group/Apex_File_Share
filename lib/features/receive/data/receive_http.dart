@@ -42,6 +42,7 @@ class ReceiveHttp {
     OneQuestion? question,
     this.decisionTimeout = TransferRules.decisionTimeout,
     this.bodyIdleLimit = TransferRules.bodyIdleLimit,
+    this.batchIdleLimit = TransferRules.tokenIdleLimit,
   })  : _blocks = blocks ?? BlockList(pins),
         _question = question ?? OneQuestion() {
     _blocks.onBlock(() {
@@ -71,6 +72,10 @@ class ReceiveHttp {
   final SenderLog? senders;
   final Duration decisionTimeout;
   final Duration bodyIdleLimit;
+
+  /// How long an accepted batch may go without a file before the transfer
+  /// shown for it ends; its tokens expire then too.
+  final Duration batchIdleLimit;
 
   final _random = Random();
 
@@ -184,9 +189,10 @@ class ReceiveHttp {
       }
     }
     await pins.pin(offer.senderId, fingerprint);
-    final tokens = gate.admit(offer);
+    final tokens = gate.admit(offer, cancels: _progress.receiveCancels);
     _progress.startReceive(
         senderDeviceName: offer.senderName, totalFiles: offer.files.length, owner: offer);
+    _watchIdle(offer);
     await _reply(req, HttpStatus.ok, {'accepted': true, 'tokens': tokens});
   }
 
@@ -268,29 +274,38 @@ class ReceiveHttp {
       await _receive(req, upload);
     } finally {
       upload.finish();
+      _watchIdle(upload.offer);
     }
   }
 
   Future<void> _receive(HttpRequest req, Upload upload) async {
     final file = upload.file;
     if (req.contentLength != file.size) {
-      _brokeOff(upload);
+      _endShown(upload);
       await _reply(req, HttpStatus.badRequest, {'error': 'size'});
       return;
     }
 
-    final temp = File('${(await store.tempFolder()).path}/${_partName()}');
+    final File temp;
+    try {
+      temp = File('${(await store.tempFolder()).path}/${_partName()}');
+    } catch (e) {
+      ApexLogger.instance.log('RECEIVE', 'No folder to receive into: $e', LogLevel.error);
+      _endShown(upload);
+      await _reply(req, HttpStatus.internalServerError, {'error': 'failed'});
+      return;
+    }
     IOSink? sink;
     var written = 0;
     try {
       sink = temp.openWrite();
       final started = DateTime.now();
       const progressStep = 256 * 1024;
-      if (_progress.isCancelledReceive) {
+      if (_isCancelled(upload)) {
         throw const _Cancelled();
       }
       await for (final chunk in req.timeout(bodyIdleLimit)) {
-        if (_progress.isCancelledReceive || upload.revoked) {
+        if (_isCancelled(upload)) {
           // Answer inside the loop: leaving it closes the connection first,
           // and the sender would never read the answer.
           await _discard(sink, temp);
@@ -320,7 +335,7 @@ class ReceiveHttp {
       if (upload.blocked) {
         throw const _Blocked();
       }
-      if (upload.revoked) {
+      if (_isCancelled(upload)) {
         throw const _Cancelled();
       }
       final path = await store.place(temp, file.name);
@@ -333,7 +348,7 @@ class ReceiveHttp {
     } catch (e) {
       await _discard(sink, temp);
       if (e is! _Blocked && e is! _Cancelled) {
-        _brokeOff(upload);
+        _endShown(upload);
       }
       if (e is TimeoutException) {
         // The connection is already closed, as for the offer above.
@@ -353,20 +368,39 @@ class ReceiveHttp {
   /// Cancel ends the whole batch, not only this file: the rest of its tokens
   /// are revoked, so the sender cannot go on with the next file.
   Future<void> _cancel(HttpRequest req, Upload upload) async {
-    upload.revokeBatch();
-    _progress.clearProgress();
+    _endShown(upload);
     await _reply(req, _cancelledStatus, {'error': 'cancelled'});
   }
 
-  /// Its sender ends the batch at a failed file (send_http.dart), so no other
-  /// file will come to end the transfer shown here. A cancel the user gave
-  /// meanwhile still ends the batch, before ending the transfer forgets it.
-  void _brokeOff(Upload upload) {
-    if (_progress.isCancelledReceive) {
+  Timer? _idle;
+
+  /// A sender that vanishes between two files sends nothing that would end
+  /// the transfer shown here, so it ends once the batch has been idle.
+  void _watchIdle(Offer offer) {
+    if (!_progress.isReceiving(offer)) {
+      return;
+    }
+    _idle?.cancel();
+    _idle = Timer(batchIdleLimit, () {
+      if (gate.isMoving(offer)) {
+        _watchIdle(offer);
+      } else {
+        _progress.endReceive(offer);
+      }
+    });
+  }
+
+  /// [upload] ended without its file. Its sender ends the batch there
+  /// (send_http.dart), so no other file will come to end the transfer shown.
+  void _endShown(Upload upload) {
+    if (_isCancelled(upload)) {
       upload.revokeBatch();
     }
     _progress.endReceive(upload.offer);
   }
+
+  bool _isCancelled(Upload upload) =>
+      upload.revoked || upload.cancels != _progress.receiveCancels;
 
   /// Its sender was blocked while the file moved: the batch is already
   /// ended, and the sender reads the refusal its next offer would get.

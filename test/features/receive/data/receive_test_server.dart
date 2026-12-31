@@ -32,7 +32,9 @@ class ReceiveTestServer {
   static Future<ReceiveTestServer> start({
     bool? Function(ConnectionRequest)? decide,
     Duration? bodyIdleLimit,
+    Duration? batchIdleLimit,
     Duration? decisionTimeout,
+    Future<Directory> Function()? tempFolder,
     int? freeBytes,
   }) async {
     TransferProgressService().clearProgress();
@@ -45,7 +47,7 @@ class ReceiveTestServer {
       pins: PinStore.memory(),
       gate: ReceiveGate(clock: () => s.now),
       store: ReceiveStore(
-        tempFolder: () async => s.tempDir,
+        tempFolder: tempFolder ?? () async => s.tempDir,
         place: (temp, name) async => (await moveIntoFolder(temp, s.saveDir, name)).path,
       ),
       onConnectionRequest: (r) {
@@ -57,6 +59,7 @@ class ReceiveTestServer {
       },
       onFileReceived: (_) {},
       bodyIdleLimit: bodyIdleLimit ?? TransferRules.bodyIdleLimit,
+      batchIdleLimit: batchIdleLimit ?? TransferRules.tokenIdleLimit,
       decisionTimeout: decisionTimeout ?? TransferRules.decisionTimeout,
       freeBytes: () async => freeBytes,
     );

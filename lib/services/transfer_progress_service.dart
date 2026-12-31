@@ -54,7 +54,6 @@ class TransferProgressService {
   /// تهيئة استقبال مع تحديد اسم الجهاز المُرسِل وعدد الملفات
   void startReceive({String? senderDeviceName, int totalFiles = 1, Object? owner}) {
     _receiveOwner = owner;
-    _isCancelledReceive = false; // أعد تصفير الإلغاء السابق
     _isBatchActive = true;
     _isSending = false;
     _senderDeviceName = senderDeviceName;
@@ -75,10 +74,14 @@ class TransferProgressService {
   /// The batch whose receiving is shown now; null while sending.
   Object? _receiveOwner;
 
+  /// Whether the receiving shown now is [owner]'s.
+  bool isReceiving(Object owner) => identical(_receiveOwner, owner);
+
   /// Ends the receiving of [owner] that broke off. A send or another batch
-  /// started since owns the progress (and its cancel), which is left alone.
+  /// started since owns the progress, which is left alone. Progress without
+  /// any batch is what a file still moving showed after its batch was cleared.
   void endReceive(Object owner) {
-    if (identical(_receiveOwner, owner)) {
+    if (isReceiving(owner) || !_isBatchActive) {
       clearProgress();
     }
   }
@@ -86,7 +89,6 @@ class TransferProgressService {
   void clearProgress() {
     _receiveOwner = null;
     _currentProgress = null;
-    _isCancelledReceive = false;
     _isBatchActive = false;
     _isSending = false;
     _targetDeviceId = null;
@@ -105,12 +107,18 @@ class TransferProgressService {
 
   bool get isCancelled => _isCancelled;
 
-  // إلغاء الاستقبال
-  bool _isCancelledReceive = false;
-  bool get isCancelledReceive => _isCancelledReceive;
+  /// How many times the user cancelled receiving. A batch accepted at another
+  /// count than this one is cancelled. Never reset: several batches, from the
+  /// network and from Nearby, may each read a cancel long after it.
+  int _receiveCancels = 0;
+  int get receiveCancels => _receiveCancels;
 
+  /// The user sees one receiving, so one cancel ends every batch.
   void cancelReceive() {
-    _isCancelledReceive = true;
+    _receiveCancels++;
+    if (!_isSending) {
+      clearProgress();
+    }
   }
 
   void dispose() {
