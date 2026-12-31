@@ -17,7 +17,7 @@ void main() {
   test('a cancel while the folder is zipped sends nothing, whatever starts meanwhile', () async {
     final root = await Directory.systemTemp.createTemp('apex_zip_cancel_');
     addTearDown(() => root.delete(recursive: true));
-    final folder = Directory('${root.path}/photos')..createSync();
+    final folder = Directory('${root.path}${Platform.pathSeparator}photos')..createSync();
     File('${folder.path}/a.txt').writeAsStringSync('x');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

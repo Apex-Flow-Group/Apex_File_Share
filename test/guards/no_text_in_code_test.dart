@@ -16,7 +16,7 @@ void main() {
     final literal = RegExp(r"'(?:[^'\\]|\\.)*'" r'''|"(?:[^"\\]|\\.)*"''');
     final found = <String>[];
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
-      if (!f.path.endsWith('.dart') || f.path.contains('/generated/')) {
+      if (!f.path.endsWith('.dart') || f.uri.path.contains('/generated/')) {
         continue;
       }
       final lines = f.readAsLinesSync();
