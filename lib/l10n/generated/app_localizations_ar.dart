@@ -437,6 +437,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deviceOffline => 'غير متصل حالياً';
 
   @override
+  String get deviceUnreachable => 'تعذّر الوصول إليه';
+
+  @override
   String get pickApp => 'اختر تطبيقاً';
 
   @override
@@ -593,9 +596,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get copyrightText => '© 2025 Apex Flow Group. جميع الحقوق محفوظة.';
-
-  @override
-  String get madeInArabWorld => 'صُنع في العالم العربي';
 
   @override
   String get startFailed => 'تعذّر تشغيل الاستقبال والبحث';
@@ -784,7 +784,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendNoAnswer => 'لم يُجب صاحب الجهاز الآخر';
 
   @override
-  String get sendUnreachable => 'تعذّر الوصول إلى الجهاز الآخر';
+  String get sendUnreachable =>
+      'تعذّر الوصول إلى الجهاز. تأكد أن التطبيق مفتوح فيه وأن الجهازين على الشبكة نفسها.';
 
   @override
   String get sendReceiverBusy => 'الجهاز الآخر مشغول بطلب آخر. حاول بعد قليل';
@@ -1191,4 +1192,32 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tourApkShareTitle => 'مشاركة التطبيقات';
+
+  @override
+  String desktopUpdateTitle(String version, String build) {
+    return 'إصدار جديد $version (البناء $build)';
+  }
+
+  @override
+  String get desktopUpdateRestart => 'أعد تشغيل التطبيق';
+
+  @override
+  String get desktopUpdateAfterTransfer => 'يُحدَّث بعد انتهاء النقل';
+
+  @override
+  String get desktopUpdateFailed => 'تعذّر بدء التحديث. حاول مرة أخرى';
+
+  @override
+  String get updateCheckFailed => 'تعذّر التحقق من التحديثات';
+
+  @override
+  String get updateCheckFailedHint => 'حاول مرة أخرى بعد قليل';
+
+  @override
+  String aboutVersion(String version, String build) {
+    return 'الإصدار $version (البناء $build)';
+  }
+
+  @override
+  String get updateDownloadFailed => 'تعذّر تنزيل الإصدار الجديد';
 }

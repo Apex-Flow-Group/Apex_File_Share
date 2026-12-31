@@ -160,6 +160,7 @@
   "pinDevice": "Add to favorites",
   "unpinDevice": "Remove from favorites",
   "deviceOffline": "Currently offline",
+  "deviceUnreachable": "Could not reach it",
   "pickApp": "Choose an app",
   "directConnection": "Nearby",
   "appSent": "App sent",
@@ -215,7 +216,6 @@
   "disclaimerText": "This app is provided \"as is\" without any warranties. Apex Flow Group is not responsible for any losses or damages resulting from the use of the app.",
   "copyright": "Copyright",
   "copyrightText": "© 2025 Apex Flow Group. All rights reserved.",
-  "madeInArabWorld": "Made in the Arab World",
   "startFailed": "Couldn't start receiving and searching",
   "foundSongs": "Found {count} songs",
   "@foundSongs": {
@@ -286,7 +286,7 @@
   "downloading": "Downloading…",
   "sendDeclined": "The other device declined",
   "sendNoAnswer": "The owner of the other device did not answer",
-  "sendUnreachable": "Couldn't reach the other device",
+  "sendUnreachable": "Could not reach the device. Make sure the app is open on it and both devices are on the same network.",
   "sendReceiverBusy": "The other device is answering another request. Try again shortly",
   "sendCancelled": "Sending was cancelled",
   "sendTooManyFiles": "You can send at most {max} files at a time",
@@ -460,5 +460,25 @@
   "emptyFolder": "Empty folder",
   "updateAvailable": "Update available",
   "tourAgree": "I agree to grant the permissions",
-  "tourApkShareTitle": "App sharing"
+  "tourApkShareTitle": "App sharing",
+  "desktopUpdateTitle": "New version {version} (build {build})",
+  "@desktopUpdateTitle": {
+    "placeholders": {
+      "version": {"type": "String"},
+      "build": {"type": "String"}
+    }
+  },
+  "desktopUpdateRestart": "Restart the app",
+  "desktopUpdateAfterTransfer": "Updates when the transfer ends",
+  "desktopUpdateFailed": "Couldn't start the update. Try again",
+  "updateCheckFailed": "Couldn't check for updates",
+  "updateCheckFailedHint": "Try again in a moment",
+  "aboutVersion": "Version {version} (build {build})",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {"type": "String"},
+      "build": {"type": "String"}
+    }
+  },
+  "updateDownloadFailed": "Couldn't download the new version"
 }

@@ -848,6 +848,12 @@ abstract class AppLocalizations {
   /// **'Currently offline'**
   String get deviceOffline;
 
+  /// No description provided for @deviceUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach it'**
+  String get deviceUnreachable;
+
   /// No description provided for @pickApp.
   ///
   /// In en, this message translates to:
@@ -1117,12 +1123,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'© 2025 Apex Flow Group. All rights reserved.'**
   String get copyrightText;
-
-  /// No description provided for @madeInArabWorld.
-  ///
-  /// In en, this message translates to:
-  /// **'Made in the Arab World'**
-  String get madeInArabWorld;
 
   /// No description provided for @startFailed.
   ///
@@ -1481,7 +1481,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t reach the other device'**
+  /// **'Could not reach the device. Make sure the app is open on it and both devices are on the same network.'**
   String get sendUnreachable;
 
   /// No description provided for @sendReceiverBusy.
@@ -2041,6 +2041,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App sharing'**
   String get tourApkShareTitle;
+
+  /// No description provided for @desktopUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New version {version} (build {build})'**
+  String desktopUpdateTitle(String version, String build);
+
+  /// No description provided for @desktopUpdateRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app'**
+  String get desktopUpdateRestart;
+
+  /// No description provided for @desktopUpdateAfterTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates when the transfer ends'**
+  String get desktopUpdateAfterTransfer;
+
+  /// No description provided for @desktopUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the update. Try again'**
+  String get desktopUpdateFailed;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for updates'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateCheckFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment'**
+  String get updateCheckFailedHint;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} (build {build})'**
+  String aboutVersion(String version, String build);
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the new version'**
+  String get updateDownloadFailed;
 }
 
 class _AppLocalizationsDelegate

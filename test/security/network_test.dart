@@ -124,7 +124,8 @@ void main() {
 
   group('Internet', () {
     // The only internet addresses the app may know. A new one must be added here on purpose.
-    const allowedHosts = {'play.google.com', 'apexflow.now', 'github.com'};
+    // invoices.aljawal.me: the Windows update (owner decision 2026-12-14).
+    const allowedHosts = {'play.google.com', 'apexflow.now', 'github.com', 'invoices.aljawal.me'};
 
     test('the code contains no internet address outside the allowed list', () {
       final hits = <String>[];
@@ -149,6 +150,7 @@ void main() {
         'lib/core/apex_core.dart',
         'lib/services/discovery_service.dart',
         'lib/mobile/screens/share_browser_screen.dart',
+        'lib/platform/desktop_update_service.dart',
       };
       final hits = <String>[];
       final net = RegExp(r'HttpClient\(|RawDatagramSocket\.bind|HttpServer\.bind|'

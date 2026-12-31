@@ -314,8 +314,10 @@ class _DeviceCardState extends State<DeviceCard>
       builder: (context, _) {
         final unread = widget.chat ? store.unread(device.chatKey) : 0;
         final Widget second;
-        if (widget.status != null) {
-          second = Text(widget.status!,
+        // Heard but not reached: said here, the one card every screen uses.
+        final status = widget.status ?? (widget.usable && device.unreachable ? l10n.deviceUnreachable : null);
+        if (status != null) {
+          second = Text(status,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: c.muted));
@@ -367,7 +369,7 @@ class _DeviceCardState extends State<DeviceCard>
                     width: 10,
                     height: 10,
                     decoration: BoxDecoration(
-                      color: widget.usable ? c.online : c.muted,
+                      color: widget.usable && !device.unreachable ? c.online : c.muted,
                       shape: BoxShape.circle,
                     ),
                   ),

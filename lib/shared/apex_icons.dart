@@ -12,6 +12,8 @@ abstract final class ApexIcons {
   static const findDevices = Icons.refresh_rounded;
   static const settings = Icons.settings_rounded;
   static const about = Icons.info_outline_rounded;
+  static const updateDownloading = Icons.download_rounded;
+  static const restartToUpdate = Icons.restart_alt_rounded;
   static const menu = Icons.more_vert_rounded;
   static const close = Icons.close_rounded;
 

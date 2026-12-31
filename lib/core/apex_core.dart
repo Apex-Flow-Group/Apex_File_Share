@@ -33,6 +33,7 @@ import 'files/move_into_folder.dart';
 import 'heard_addresses.dart';
 import 'nearby_transfer.dart';
 import 'one_question.dart';
+import 'reachability.dart';
 import 'server_port.dart';
 import 'share_folder_http.dart';
 import 'start_guard.dart';
@@ -133,9 +134,16 @@ class ApexCore {
     send: _sendChat,
     // Sizes are read now: a file that changed since its line was made would
     // otherwise go cut to its old size and be taken as complete.
-    sendFilesNow: (files, target, onDelivered) async => _send.sendFiles(
-        [for (final f in files) (path: f.path, name: f.name, size: await File(f.path).length())], target,
-        onDelivered: onDelivered),
+    sendFilesNow: (files, target, onDelivered) async {
+      final outcome = await _send.sendFiles(
+          [for (final f in files) (path: f.path, name: f.name, size: await File(f.path).length())], target,
+          onDelivered: onDelivered);
+      _noteReach(target,
+          lost: outcome == SendOutcome.unreachable,
+          answered: const {SendOutcome.sent, SendOutcome.declined, SendOutcome.noAnswer, SendOutcome.busy}
+              .contains(outcome));
+      return outcome;
+    },
     // The file door forgets a blocked device by itself, on every block.
     onBlock: _chat.block,
     onUnblock: (peer) {
@@ -162,7 +170,41 @@ class ApexCore {
   Stream<ConnectionRequest> get connectionRequestStream =>
       _connectionRequestController.stream;
   Device? get localDevice => _localDevice;
-  List<Device> get devices => _discoveredDevices.values.toList();
+  List<Device> get devices => [
+        for (final d in _discoveredDevices.values) _reach.isLost(d.id) ? d.copyWith(unreachable: true) : d,
+      ];
+
+  late final _reach = Reachability(
+    onChange: () => _devicesController.add(devices),
+    address: (id) {
+      final d = _discoveredDevices[id];
+      return d == null || !d.isMdns ? null : (ip: d.ip, port: d.port);
+    },
+    probe: _canConnect,
+  );
+
+  /// A connection to the device's own port opens and closes at once: no TLS
+  /// and nothing sent, so it only says whether the device can be reached.
+  static Future<bool> _canConnect(String ip, int port) async {
+    try {
+      final socket = await Socket.connect(ip, port, timeout: const Duration(seconds: 3));
+      socket.destroy();
+      return true;
+    } on SocketException { // swallow-ok: not reached is the answer; it is tried again later
+      return false;
+    }
+  }
+
+  /// A send with no connection did not reach the device; one the device
+  /// answered did. Anything else (refused here, or failed after connecting)
+  /// says nothing about it.
+  void _noteReach(Device target, {required bool lost, required bool answered}) {
+    if (lost) {
+      _reach.lost(target.id);
+    } else if (answered) {
+      _reach.reached(target.id);
+    }
+  }
   bool get isRunning => _isRunning;
 
   /// This device's certificate for requests to other devices; null before
@@ -322,6 +364,7 @@ class ApexCore {
     _discoveryService = null;
     _discoveredDevices.clear();
     _heardAt.clear();
+    _reach.clear();
     _nearby.connectedEndpoints.clear();
     _devicesController.add([]);
   }
@@ -334,6 +377,7 @@ class ApexCore {
     }
     _discoveredDevices.clear();
     _heardAt.clear();
+    _reach.clear();
     _nearby.connectedEndpoints.clear();
     _devicesController.add([]);
     final ip = await _getLocalIp();
@@ -413,7 +457,12 @@ class ApexCore {
       ApexLogger.instance.log('SEND', 'Chat not sent: ${target.id} is not a network device', LogLevel.warning);
       return (outcome: ChatOutcome.failed, token: null);
     }
-    return _send.sendChat(text, target, token);
+    final result = await _send.sendChat(text, target, token);
+    _noteReach(target,
+        lost: result.outcome == ChatOutcome.unreachable,
+        answered: const {ChatOutcome.sent, ChatOutcome.declined, ChatOutcome.noAnswer, ChatOutcome.busy}
+            .contains(result.outcome));
+    return result;
   }
 
   Future<SendOutcome> sendFile(String filePath, Device target) =>

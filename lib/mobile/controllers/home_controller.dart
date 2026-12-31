@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../core/apex_core.dart';
 import '../../core/start_guard.dart';
 import '../../models/device.dart';
+import '../../platform/desktop_update_service.dart';
 import '../../services/clipboard_monitor_service.dart';
 import '../../services/desktop_notification_service.dart';
 import '../../services/file_operations_service.dart';
@@ -96,6 +97,8 @@ class HomeController extends ChangeNotifier {
     if (!kIsWeb && Platform.isAndroid) {
       Future.delayed(const Duration(seconds: 3), _initUpdateService);
     }
+    // Windows: the company server's installer (owner decision 2026-12-14).
+    DesktopUpdateService.instance.start();
   }
 
   void _listenToStreams() {

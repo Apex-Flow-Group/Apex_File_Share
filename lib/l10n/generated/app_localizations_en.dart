@@ -428,6 +428,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceOffline => 'Currently offline';
 
   @override
+  String get deviceUnreachable => 'Could not reach it';
+
+  @override
   String get pickApp => 'Choose an app';
 
   @override
@@ -578,9 +581,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copyrightText => '© 2025 Apex Flow Group. All rights reserved.';
-
-  @override
-  String get madeInArabWorld => 'Made in the Arab World';
 
   @override
   String get startFailed => 'Couldn\'t start receiving and searching';
@@ -772,7 +772,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendNoAnswer => 'The owner of the other device did not answer';
 
   @override
-  String get sendUnreachable => 'Couldn\'t reach the other device';
+  String get sendUnreachable =>
+      'Could not reach the device. Make sure the app is open on it and both devices are on the same network.';
 
   @override
   String get sendReceiverBusy =>
@@ -1148,4 +1149,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourApkShareTitle => 'App sharing';
+
+  @override
+  String desktopUpdateTitle(String version, String build) {
+    return 'New version $version (build $build)';
+  }
+
+  @override
+  String get desktopUpdateRestart => 'Restart the app';
+
+  @override
+  String get desktopUpdateAfterTransfer => 'Updates when the transfer ends';
+
+  @override
+  String get desktopUpdateFailed => 'Couldn\'t start the update. Try again';
+
+  @override
+  String get updateCheckFailed => 'Couldn\'t check for updates';
+
+  @override
+  String get updateCheckFailedHint => 'Try again in a moment';
+
+  @override
+  String aboutVersion(String version, String build) {
+    return 'Version $version (build $build)';
+  }
+
+  @override
+  String get updateDownloadFailed => 'Couldn\'t download the new version';
 }
