@@ -185,7 +185,8 @@ class ReceiveHttp {
     }
     await pins.pin(offer.senderId, fingerprint);
     final tokens = gate.admit(offer);
-    _progress.startReceive(senderDeviceName: offer.senderName, totalFiles: offer.files.length);
+    _progress.startReceive(
+        senderDeviceName: offer.senderName, totalFiles: offer.files.length, owner: offer);
     await _reply(req, HttpStatus.ok, {'accepted': true, 'tokens': tokens});
   }
 
@@ -273,6 +274,7 @@ class ReceiveHttp {
   Future<void> _receive(HttpRequest req, Upload upload) async {
     final file = upload.file;
     if (req.contentLength != file.size) {
+      _brokeOff(upload);
       await _reply(req, HttpStatus.badRequest, {'error': 'size'});
       return;
     }
@@ -330,6 +332,9 @@ class ReceiveHttp {
       _finished(file, path, req, upload);
     } catch (e) {
       await _discard(sink, temp);
+      if (e is! _Blocked && e is! _Cancelled) {
+        _brokeOff(upload);
+      }
       if (e is TimeoutException) {
         // The connection is already closed, as for the offer above.
       } else if (e is _Blocked) {
@@ -351,6 +356,16 @@ class ReceiveHttp {
     upload.revokeBatch();
     _progress.clearProgress();
     await _reply(req, _cancelledStatus, {'error': 'cancelled'});
+  }
+
+  /// Its sender ends the batch at a failed file (send_http.dart), so no other
+  /// file will come to end the transfer shown here. A cancel the user gave
+  /// meanwhile still ends the batch, before ending the transfer forgets it.
+  void _brokeOff(Upload upload) {
+    if (_progress.isCancelledReceive) {
+      upload.revokeBatch();
+    }
+    _progress.endReceive(upload.offer);
   }
 
   /// Its sender was blocked while the file moved: the batch is already

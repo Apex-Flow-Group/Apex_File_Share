@@ -24,8 +24,7 @@ class ReceiveGate {
   /// Call only after the user accepted [offer]. Tokens follow the file order.
   List<String> admit(Offer offer) {
     _dropExpired();
-    final batch = _Batch(offer.senderAddress, offer.senderFingerprint, _clock(), _nextBatch++,
-        offer.senderName, offer.senderId);
+    final batch = _Batch(offer, _clock(), _nextBatch++);
     _batches.add(batch);
     return [
       for (final file in offer.files) _issue(_Ticket(batch, file)),
@@ -111,6 +110,9 @@ class Upload {
   /// Tells this file's batch from any other, even one accepted meanwhile.
   int get batchId => _batch.id;
 
+  /// The offer the user accepted, which owns the progress shown for it.
+  Offer get offer => _batch.offer;
+
   /// The name its sender gave in the offer the user accepted.
   String get senderName => _batch.senderName;
 
@@ -146,12 +148,13 @@ class Upload {
 }
 
 class _Batch {
-  _Batch(this.address, this.fingerprint, this.lastUse, this.id, this.senderName, this.senderId);
-  final String address;
-  final String fingerprint;
+  _Batch(this.offer, this.lastUse, this.id);
+  final Offer offer;
   final int id;
-  final String senderName;
-  final String senderId;
+  String get address => offer.senderAddress;
+  String get fingerprint => offer.senderFingerprint;
+  String get senderName => offer.senderName;
+  String get senderId => offer.senderId;
   DateTime lastUse;
   int moving = 0;
   bool revoked = false;

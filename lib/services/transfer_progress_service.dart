@@ -12,6 +12,9 @@ class TransferProgressService {
 
   TransferProgress? _currentProgress;
   TransferProgress? get currentProgress => _currentProgress;
+
+  /// The send was cancelled. Only a new send resets it: a receiving that
+  /// starts or ends meanwhile must not bring back the cancelled files.
   bool _isCancelled = false;
 
   // Multi-file tracking
@@ -38,6 +41,7 @@ class TransferProgressService {
 
   /// تهيئة دفعة إرسال مع تحديد الجهاز المستهدف
   void startBatch(int total, {String? targetDeviceId}) {
+    _receiveOwner = null;
     _totalFiles = total;
     _currentFileIndex = 0;
     _isCancelled = false;
@@ -48,8 +52,8 @@ class TransferProgressService {
   }
 
   /// تهيئة استقبال مع تحديد اسم الجهاز المُرسِل وعدد الملفات
-  void startReceive({String? senderDeviceName, int totalFiles = 1}) {
-    _isCancelled = false;
+  void startReceive({String? senderDeviceName, int totalFiles = 1, Object? owner}) {
+    _receiveOwner = owner;
     _isCancelledReceive = false; // أعد تصفير الإلغاء السابق
     _isBatchActive = true;
     _isSending = false;
@@ -68,9 +72,20 @@ class TransferProgressService {
     _progressController.add(progress);
   }
 
+  /// The batch whose receiving is shown now; null while sending.
+  Object? _receiveOwner;
+
+  /// Ends the receiving of [owner] that broke off. A send or another batch
+  /// started since owns the progress (and its cancel), which is left alone.
+  void endReceive(Object owner) {
+    if (identical(_receiveOwner, owner)) {
+      clearProgress();
+    }
+  }
+
   void clearProgress() {
+    _receiveOwner = null;
     _currentProgress = null;
-    _isCancelled = false;
     _isCancelledReceive = false;
     _isBatchActive = false;
     _isSending = false;
