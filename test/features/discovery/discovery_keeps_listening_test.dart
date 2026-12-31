@@ -93,9 +93,16 @@ void main() {
   });
 
   test('a service that cannot open its port keeps trying and listens once it can', () async {
-    // Another program holds the port, so the first bind fails.
+    // Another program holds the port, so the first bind fails. It takes a
+    // port of its own: one chosen before could be taken by a third meanwhile.
     final blocker =
-        await RawDatagramSocket.bind(InternetAddress.anyIPv4, port, reuseAddress: false);
+        await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0, reuseAddress: false);
+    port = blocker.port;
+    svc = DiscoveryService(
+      port: port,
+      interval: const Duration(milliseconds: 100),
+      listInterfaces: () async => [],
+    );
     try {
       await svc.start(_me);
       expect(svc.isListening, isFalse);
