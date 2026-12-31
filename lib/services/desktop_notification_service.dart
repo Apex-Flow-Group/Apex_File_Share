@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:local_notifier/local_notifier.dart';
@@ -6,6 +7,7 @@ import 'package:local_notifier/local_notifier.dart';
 import '../features/send/data/send_http.dart' show SendOutcome;
 import '../features/send/send_notice.dart';
 import '../l10n/generated/app_localizations.dart';
+import 'transfer_progress_service.dart';
 
 class DesktopNotificationService {
   static final DesktopNotificationService _instance =
@@ -50,13 +52,13 @@ class DesktopNotificationService {
     await n.show();
   }
 
-  Future<void> showReceiveBrokenOff(String fromDevice) async {
+  Future<void> showReceiveBrokenOff(BrokenOffReceive b) async {
     if (!_isDesktop) {
       return;
     }
     final n = LocalNotification(
       title: _l10n.receiveBrokenOff,
-      body: _l10n.fromSender(fromDevice),
+      body: _l10n.receiveBrokenOffFrom(b.saved, b.total, b.sender),
     );
     await n.show();
   }

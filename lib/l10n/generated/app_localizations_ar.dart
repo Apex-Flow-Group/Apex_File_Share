@@ -1157,8 +1157,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get receiveBrokenOff => 'لم يكتمل الاستقبال';
 
   @override
-  String receiveBrokenOffFrom(String name) {
-    return 'لم يكتمل الاستقبال من $name';
+  String receiveBrokenOffFrom(int saved, int total, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total ملف',
+      many: '$total ملفاً',
+      few: '$total ملفات',
+      two: 'ملفين',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total ملف',
+      many: '$total ملفاً',
+      few: '$total ملفات',
+      two: 'ملفين',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      saved,
+      locale: localeName,
+      other: 'وصل $saved من $_temp0 من $name',
+      one: 'وصل ملف واحد من $_temp1 من $name',
+      zero: 'لم يصل أي ملف من $name',
+    );
+    return '$_temp2';
   }
 
   @override

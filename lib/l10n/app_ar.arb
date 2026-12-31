@@ -387,9 +387,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "receiveBrokenOff": "لم يكتمل الاستقبال",
-  "receiveBrokenOffFrom": "لم يكتمل الاستقبال من {name}",
+  "receiveBrokenOffFrom": "{saved, plural, =0{لم يصل أي ملف من {name}} =1{وصل ملف واحد من {total, plural, two{ملفين} few{{total} ملفات} many{{total} ملفاً} other{{total} ملف}} من {name}} other{وصل {saved} من {total, plural, two{ملفين} few{{total} ملفات} many{{total} ملفاً} other{{total} ملف}} من {name}}}",
   "@receiveBrokenOffFrom": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": { "saved": { "type": "int" }, "total": { "type": "int" }, "name": { "type": "String" } }
   },
   "fromSender": "من: {name}",
   "@fromSender": {

@@ -112,7 +112,7 @@ class _Incoming {
       // The sender cannot know of a file that came whole and was not saved,
       // so it goes on, and the batch ends at its last file.
       _missing = _missing || !saved;
-      batch.nextFile();
+      batch.nextFile(saved: saved);
     }
     if (batch.allFilesEnded) {
       _missing ? batch.breakOff() : batch.end();

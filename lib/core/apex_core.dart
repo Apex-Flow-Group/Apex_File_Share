@@ -80,7 +80,11 @@ class ApexCore {
 
   /// The one list every block is decided by: the chats, the chat door, the
   /// file door and the shared folder.
-  late final BlockList _blocks = BlockList(_pins);
+  /// Nothing goes to a blocked device, however it was blocked: a send to it
+  /// under way stops too.
+  late final BlockList _blocks = BlockList(_pins)
+    ..onBlock(() => TransferProgressService().cancelTransfer(
+        to: (id) => _blocks.isBlocked(_discoveredDevices[id]?.chatPeer ?? chatPeer('', id, ''))));
 
   late final ReceiveHttp _receive = ReceiveHttp(
     gate: ReceiveGate(),

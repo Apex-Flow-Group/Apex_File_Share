@@ -2,6 +2,9 @@ import 'dart:async';
 
 import '../models/transfer_progress.dart';
 
+/// A receiving that ended without all its files.
+typedef BrokenOffReceive = ({String sender, int saved, int total});
+
 /// One batch being sent or received, with its own count, cancel and end.
 /// Several run at once (a send, the network, Nearby): what one does never
 /// touches another.
@@ -86,7 +89,16 @@ class TransferBatch {
     }
   }
 
-  void nextFile() => _currentFileIndex++;
+  /// Files that are where the user finds them; one may come whole and still
+  /// not be saved.
+  int _saved = 0;
+
+  void nextFile({bool saved = true}) {
+    _currentFileIndex++;
+    if (saved) {
+      _saved++;
+    }
+  }
 
   void end() {
     _idle?.cancel();
@@ -101,7 +113,7 @@ class TransferBatch {
   void breakOff() {
     if (isOpen) {
       end();
-      _service._brokenOff.add(senderDeviceName ?? '');
+      _service._brokenOff.add((sender: senderDeviceName ?? '', saved: _saved, total: totalFiles));
     }
   }
 
@@ -133,10 +145,13 @@ class TransferProgressService {
   /// draws one direction reads [sending] or [receiving], not the event.
   Stream<TransferProgress?> get progressStream => _progressController.stream;
 
-  final _brokenOff = StreamController<String>.broadcast();
+  final _brokenOff = StreamController<BrokenOffReceive>.broadcast();
 
   /// The sender's name of each receiving that ended without all its files.
-  Stream<String> get receiveBrokenOff => _brokenOff.stream;
+  Stream<String> get receiveBrokenOff => brokenOffReceives.map((b) => b.sender);
+
+  /// The same, with how many of its files are saved.
+  Stream<BrokenOffReceive> get brokenOffReceives => _brokenOff.stream;
 
   void _changed() => _progressController.add(currentProgress);
 
@@ -199,9 +214,17 @@ class TransferProgressService {
   bool get isCancelled => _isCancelled;
 
   /// The send stays open until its sender has read the cancel and stopped.
-  void cancelTransfer() {
+  /// [to] picks the devices whose sends are cancelled; every one without it.
+  void cancelTransfer({bool Function(String deviceId)? to}) {
+    final sends = _batches.where((b) {
+      final id = b.targetDeviceId;
+      return b.isSending && (to == null || id != null && to(id));
+    }).toList();
+    if (to != null && sends.isEmpty) {
+      return;
+    }
     _isCancelled = true;
-    for (final b in _batches.where((b) => b.isSending)) {
+    for (final b in sends) {
       b._cancelNow();
     }
     _changed();

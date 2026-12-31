@@ -80,7 +80,7 @@ class HomeController extends ChangeNotifier {
   // These are set by the UI layer since they need BuildContext
 
   void Function(FileReceivedEvent event)? onFileReceived;
-  void Function(String senderName)? onReceiveBrokenOff;
+  void Function(BrokenOffReceive)? onReceiveBrokenOff;
   void Function(ConnectionRequest request)? onConnectionRequest;
   void Function()? onStartFailed;
   void Function()? onUpdateAvailable;
@@ -122,9 +122,9 @@ class HomeController extends ChangeNotifier {
         onFileReceived?.call(e);
       }
     });
-    TransferProgressService().receiveBrokenOff.listen((name) {
-      DesktopNotificationService.instance.showReceiveBrokenOff(name);
-      onReceiveBrokenOff?.call(name);
+    TransferProgressService().brokenOffReceives.listen((b) {
+      DesktopNotificationService.instance.showReceiveBrokenOff(b);
+      onReceiveBrokenOff?.call(b);
     });
     ApexCore.instance.connectionRequestStream.listen((r) {
       onConnectionRequest?.call(r);

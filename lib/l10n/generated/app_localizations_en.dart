@@ -1113,8 +1113,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiveBrokenOff => 'Receiving didn\'t finish';
 
   @override
-  String receiveBrokenOffFrom(String name) {
-    return 'Receiving from $name didn\'t finish';
+  String receiveBrokenOffFrom(int saved, int total, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      saved,
+      locale: localeName,
+      other: '$saved of $total files arrived from $name',
+      zero: 'No file arrived from $name',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -127,9 +127,9 @@ class _TVHomeScreenState extends State<TVHomeScreen> {
         openDeviceCard(thread.key);
       }
     });
-    TransferProgressService().receiveBrokenOff.listen((name) {
+    TransferProgressService().brokenOffReceives.listen((b) {
       if (mounted) {
-        ApexSnackBar.error(context, AppLocalizations.of(context).receiveBrokenOffFrom(name));
+        ApexSnackBar.error(context, AppLocalizations.of(context).receiveBrokenOffFrom(b.saved, b.total, b.sender));
       }
     });
     core.fileReceivedStream.listen((e) {

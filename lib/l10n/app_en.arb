@@ -444,9 +444,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "receiveBrokenOff": "Receiving didn't finish",
-  "receiveBrokenOffFrom": "Receiving from {name} didn't finish",
+  "receiveBrokenOffFrom": "{saved, plural, =0{No file arrived from {name}} other{{saved} of {total} files arrived from {name}}}",
   "@receiveBrokenOffFrom": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": { "saved": { "type": "int" }, "total": { "type": "int" }, "name": { "type": "String" } }
   },
   "fromSender": "From: {name}",
   "@fromSender": {

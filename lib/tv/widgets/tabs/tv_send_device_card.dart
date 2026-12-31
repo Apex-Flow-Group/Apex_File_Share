@@ -11,8 +11,10 @@ import '../../../features/send/ui/send_outcome_message.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../models/device.dart';
 import '../../../services/desktop_notification_service.dart';
+import '../../../services/transfer_progress_service.dart';
 import '../../../shared/apex_icons.dart';
 import '../../../shared/device_card.dart';
+import '../../../shared/transfer_progress_indicator.dart';
 import '../../../utils/path_name.dart';
 import '../tv_apps_dialog.dart';
 import '../tv_file_browser.dart';
@@ -57,8 +59,10 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
     final device = widget.device;
     final usable = widget.isActive && !device.versionMismatch;
     final chat = usable && device.isMdns;
+    final sending = TransferProgressService().sending;
+    final mine = sending != null && sending.targetDeviceId == device.id;
     // One send at a time, like the phone card.
-    final canSend = usable && !widget.isGloballyBusy;
+    final canSend = usable && !widget.isGloballyBusy && !mine;
     return DeviceCard(
       device: device,
       remote: true,
@@ -72,7 +76,17 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
       status: !widget.isActive
           ? l10n.deviceOffline
           : (device.versionMismatch ? l10n.versionDiffers : null),
-      actions: canSend
+      below: [if (mine) const TransferProgressIndicator()],
+      // In the place of the sends, where the remote already is.
+      actions: mine
+          ? [
+              (
+                icon: ApexIcons.close,
+                label: sending.isCancelled ? l10n.cancelling : l10n.cancel,
+                onTap: TransferProgressService().cancelTransfer,
+              ),
+            ]
+          : canSend
           ? [
               // The TV browser picks several files, sent at once.
               (icon: ApexIcons.sendFilesNow, label: l10n.sendFilesNow, onTap: _sendFile),
@@ -171,6 +185,7 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
     // Zipping a big folder takes a while and shows no transfer progress yet.
     var compressing = true;
     final compressingText = AppLocalizations.of(context).compressingFolder;
+    final cancelText = AppLocalizations.of(context).cancel;
     // Held now: the card may leave the list while zipping, and the dialog
     // cannot be closed with Back, so it must close even then.
     final navigator = Navigator.of(context);
@@ -185,6 +200,13 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
             const SizedBox(width: 16),
             Expanded(child: Text(compressingText)),
           ]),
+          actions: [
+            TextButton(
+              autofocus: true,
+              onPressed: TransferProgressService().cancelTransfer,
+              child: Text(cancelText),
+            ),
+          ],
         ),
       ),
     ));

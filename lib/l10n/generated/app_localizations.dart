@@ -1979,8 +1979,8 @@ abstract class AppLocalizations {
   /// No description provided for @receiveBrokenOffFrom.
   ///
   /// In en, this message translates to:
-  /// **'Receiving from {name} didn\'t finish'**
-  String receiveBrokenOffFrom(String name);
+  /// **'{saved, plural, =0{No file arrived from {name}} other{{saved} of {total} files arrived from {name}}}'**
+  String receiveBrokenOffFrom(int saved, int total, String name);
 
   /// No description provided for @fromSender.
   ///
