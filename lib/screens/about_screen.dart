@@ -276,7 +276,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       width: double.infinity,
                       child: FilledButton.icon(
                         onPressed: () => _launchUrl(_kPlayStoreUrl),
-                        icon: const Icon(Icons.shop_rounded, size: 18),
+                        icon: const Icon(ApexIcons.storePage, size: 18),
                         label: const Text(
                           'Google Play',
                           style: TextStyle(fontSize: 13),

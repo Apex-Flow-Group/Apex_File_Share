@@ -1071,6 +1071,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get updateCheck => 'التحقق من التحديثات';
 
   @override
+  String get updateOnPlay => 'التحقق من التحديثات في Google Play';
+
+  @override
+  String get openStoreFailed => 'تعذّر فتح Google Play';
+
+  @override
   String get updateChecking => 'جارٍ التحقق…';
 
   @override

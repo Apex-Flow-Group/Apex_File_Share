@@ -1832,6 +1832,18 @@ abstract class AppLocalizations {
   /// **'Check for Updates'**
   String get updateCheck;
 
+  /// No description provided for @updateOnPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Updates on Google Play'**
+  String get updateOnPlay;
+
+  /// No description provided for @openStoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Play'**
+  String get openStoreFailed;
+
   /// No description provided for @updateChecking.
   ///
   /// In en, this message translates to:

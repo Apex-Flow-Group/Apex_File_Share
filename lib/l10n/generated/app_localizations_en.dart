@@ -1030,6 +1030,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateCheck => 'Check for Updates';
 
   @override
+  String get updateOnPlay => 'Check for Updates on Google Play';
+
+  @override
+  String get openStoreFailed => 'Couldn\'t open Google Play';
+
+  @override
   String get updateChecking => 'Checking…';
 
   @override

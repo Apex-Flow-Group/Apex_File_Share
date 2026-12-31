@@ -414,6 +414,8 @@
   "aboutScanWithPhone": "Scan the code with your phone",
   "aboutOrTapButton": "Or tap the button",
   "updateCheck": "Check for Updates",
+  "updateOnPlay": "Check for Updates on Google Play",
+  "openStoreFailed": "Couldn't open Google Play",
   "updateChecking": "Checking…",
   "updateUpToDate": "Up to date",
   "updateTapToDownload": "Tap to download",

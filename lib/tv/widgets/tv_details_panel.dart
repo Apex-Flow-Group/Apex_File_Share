@@ -1,22 +1,33 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/settings_service.dart';
 import '../../shared/apex_colors.dart';
+import '../../shared/apex_icons.dart';
+import '../../shared/apex_snackbar.dart';
+import '../../utils/apex_logger.dart';
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 // استدعِ هذه الدالة من tv_home_screen لإظهار الـ panel
 
-void showTVDetailsPanel(BuildContext context, SettingsService settings) {
+/// The app's page in the Play app itself: a TV has no browser for a web link.
+final Uri _storePage = Uri.parse('market://details?id=com.apexflow.tools.transfer');
+
+Future<bool> _openOutside(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+
+void showTVDetailsPanel(BuildContext context, SettingsService settings,
+    {@visibleForTesting Future<bool> Function(Uri) open = _openOutside}) {
   showGeneralDialog(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'panel',
     barrierColor: ApexColors.of(context).shadow.withValues(alpha: 0.54),
     transitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, __, ___) => _TVDetailsPanel(settings: settings),
+    pageBuilder: (_, __, ___) => _TVDetailsPanel(settings: settings, open: open),
     transitionBuilder: (ctx, anim, _, child) {
       final isRtl = Directionality.of(ctx) == TextDirection.rtl;
       final slide = Tween<Offset>(
@@ -32,7 +43,8 @@ void showTVDetailsPanel(BuildContext context, SettingsService settings) {
 
 class _TVDetailsPanel extends StatefulWidget {
   final SettingsService settings;
-  const _TVDetailsPanel({required this.settings});
+  final Future<bool> Function(Uri) open;
+  const _TVDetailsPanel({required this.settings, required this.open});
 
   @override
   State<_TVDetailsPanel> createState() => _TVDetailsPanelState();
@@ -43,14 +55,18 @@ class _TVDetailsPanelState extends State<_TVDetailsPanel> {
   final FocusNode _languageFocus = FocusNode(debugLabel: 'lang');
   final FocusNode _themeFocus = FocusNode(debugLabel: 'theme');
   final FocusNode _permissionFocus = FocusNode(debugLabel: 'perm');
+  final FocusNode _updateFocus = FocusNode(debugLabel: 'update');
   final FocusNode _closeFocus = FocusNode(debugLabel: 'close');
+
+  PackageInfo? _info;
 
   late final List<FocusNode> _allNodes;
 
   @override
   void initState() {
     super.initState();
-    _allNodes = [_languageFocus, _themeFocus, _permissionFocus, _closeFocus];
+    _allNodes = [_languageFocus, _themeFocus, _permissionFocus, _updateFocus, _closeFocus];
+    _loadVersion();
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _languageFocus.requestFocus());
   }
@@ -61,6 +77,41 @@ class _TVDetailsPanelState extends State<_TVDetailsPanel> {
       n.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() => _info = info);
+      }
+    } catch (e) {
+      // Unread: the line stays empty rather than showing a made-up number.
+      ApexLogger.instance.log('ABOUT', 'Could not read the app version: $e', LogLevel.warning);
+    }
+  }
+
+  /// Google's in-app update sheet is for phones, tablets and ChromeOS only, so
+  /// the TV updates from the store page (owner decision 2027-01-01).
+  Future<void> _openStorePage(AppLocalizations l10n) async {
+    var opened = false;
+    try {
+      opened = await widget.open(_storePage);
+    } catch (e) {
+      ApexLogger.instance.log('UPDATE', 'Could not open the store page: $e', LogLevel.warning);
+    }
+    if (!opened && mounted) {
+      ApexSnackBar.error(context, l10n.openStoreFailed);
+    }
+  }
+
+  /// The list does not follow the focus by itself.
+  void _focus(FocusNode node) {
+    node.requestFocus();
+    final target = node.context;
+    if (target != null) {
+      Scrollable.ensureVisible(target, alignment: 0.5, duration: Durations.short3);
+    }
   }
 
   KeyEventResult _handleNavKey(FocusNode current, KeyEvent event) {
@@ -76,13 +127,13 @@ class _TVDetailsPanelState extends State<_TVDetailsPanel> {
 
     if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
       if (idx < _allNodes.length - 1) {
-        _allNodes[idx + 1].requestFocus();
+        _focus(_allNodes[idx + 1]);
       }
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       if (idx > 0) {
-        _allNodes[idx - 1].requestFocus();
+        _focus(_allNodes[idx - 1]);
       }
       return KeyEventResult.handled;
     }
@@ -174,6 +225,22 @@ class _TVDetailsPanelState extends State<_TVDetailsPanel> {
                             subtitle: l10n.managePermissions,
                             onTap: () => _managePermissions(context, l10n),
                             onKey: (e) => _handleNavKey(_permissionFocus, e),
+                          ),
+                        ]),
+                        const SizedBox(height: 16),
+                        _sectionLabel(context, l10n.aboutApp),
+                        const SizedBox(height: 6),
+                        _buildCard(context, isDark, [
+                          _PanelItem(
+                            focusNode: _updateFocus,
+                            icon: ApexIcons.storePage,
+                            iconColor: c.tintOrange,
+                            title: l10n.updateOnPlay,
+                            subtitle: _info == null
+                                ? null
+                                : l10n.aboutVersion(_info!.version, _info!.buildNumber),
+                            onTap: () => _openStorePage(l10n),
+                            onKey: (e) => _handleNavKey(_updateFocus, e),
                           ),
                         ]),
                         const SizedBox(height: 24),

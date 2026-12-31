@@ -357,6 +357,8 @@
   "aboutScanWithPhone": "امسح الرمز بهاتفك",
   "aboutOrTapButton": "أو اضغط على الزر",
   "updateCheck": "التحقق من التحديثات",
+  "updateOnPlay": "التحقق من التحديثات في Google Play",
+  "openStoreFailed": "تعذّر فتح Google Play",
   "updateChecking": "جارٍ التحقق…",
   "updateUpToDate": "التطبيق محدّث",
   "updateTapToDownload": "اضغط للتنزيل",

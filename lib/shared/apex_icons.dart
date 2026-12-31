@@ -17,6 +17,8 @@ abstract final class ApexIcons {
 
   /// The update waits for the transfer: nothing to press.
   static const updateWaiting = Icons.schedule_rounded;
+  /// Opens the app's page in the store.
+  static const storePage = Icons.shop_rounded;
   static const menu = Icons.more_vert_rounded;
   static const close = Icons.close_rounded;
 
