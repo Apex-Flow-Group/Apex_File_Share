@@ -9,11 +9,11 @@ import '../../core/start_guard.dart';
 import '../../models/device.dart';
 import '../../platform/desktop_update_service.dart';
 import '../../services/clipboard_monitor_service.dart';
-import '../../services/desktop_notification_service.dart';
 import '../../services/file_operations_service.dart';
 import '../../services/file_storage_service.dart';
 import '../../services/pinned_devices_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/system_notices.dart';
 import '../../services/transfer_progress_service.dart';
 import '../../services/update_service.dart';
 import '../../utils/apex_logger.dart';
@@ -116,29 +116,46 @@ class HomeController extends ChangeNotifier {
 
       // اعرض الإشعار فقط عند آخر ملف في الدفعة
       if (e.isLastInBatch) {
-        // Does nothing off the desktop.
-        DesktopNotificationService.instance
-            .showFileReceived(e.fileName, e.fromDevice, count: e.batchTotal);
-        onFileReceived?.call(e);
+        if (SystemNotices.instance.away) {
+          SystemNotices.instance.received(e, onOpen: () => onFileReceived?.call(e));
+        } else {
+          onFileReceived?.call(e);
+        }
       }
     });
     TransferProgressService().brokenOffReceives.listen((b) {
-      DesktopNotificationService.instance.showReceiveBrokenOff(b);
-      onReceiveBrokenOff?.call(b);
+      if (SystemNotices.instance.away) {
+        SystemNotices.instance.brokenOff(b);
+      } else {
+        onReceiveBrokenOff?.call(b);
+      }
     });
     ApexCore.instance.connectionRequestStream.listen((r) {
       onConnectionRequest?.call(r);
+      SystemNotices.instance.request(r);
     });
   }
 
   // ─── System control ─────────────────────────────────────────────────────────
 
-  Future<void> _startSystem() async {
+  /// Starting and stopping in turn: a stop still under way would otherwise
+  /// take down what a return to the app just started.
+  Future<void> _turn = Future.value();
+  Future<void> _inTurn(Future<void> Function() step) =>
+      _turn = _turn.then((_) => step()).catchError((Object e) {
+        // One step that fails must not keep every later one from running.
+        ApexLogger.instance.log('CORE', 'Start or stop: $e', LogLevel.error);
+      });
+
+  Future<void> _startSystem() => _inTurn(_startNow);
+
+  Future<void> _startNow() async {
     try {
       ApexCore.instance.setSettings(settings);
       await ApexCore.instance.start();
       _isRunning = true;
       _startFailed = false;
+      await SystemNotices.instance.startReceiving();
     } catch (e) {
       ApexLogger.instance.log('CORE', 'Start: $e', LogLevel.error);
       _startFailed = true;
@@ -148,12 +165,61 @@ class HomeController extends ChangeNotifier {
   }
 
   Future<void> retryStart() async {
+    _stoppedFromNotice = false;
     _startFailed = false;
     notifyListeners();
     await _startSystem();
   }
 
-  Future<void> stopSystem() async {
+  /// The user stopped receiving from the phone's shade; coming back to the
+  /// app starts it again, as opening it does.
+  bool _stoppedFromNotice = false;
+  bool get stoppedFromNotice => _stoppedFromNotice;
+
+  /// Stopped from the shade over the open app, closing the shade is not
+  /// coming back: it would undo the press at once.
+  bool _leftSinceStop = false;
+  bool _inApp = true;
+
+  Future<void> stopFromNotice() async {
+    _stoppedFromNotice = true;
+    _leftSinceStop = !_inApp;
+    ApexCore.instance.refuseIncoming();
+    _isRunning = false;
+    notifyListeners();
+    final transfers = TransferProgressService();
+    // It stops receiving: what the user is sending goes on to its end.
+    if (transfers.sending != null) {
+      await SystemNotices.instance.onlySending();
+    }
+    while (transfers.sending != null) {
+      await transfers.progressStream.first;
+    }
+    // Back in the app meanwhile: it receives again.
+    if (_stoppedFromNotice) {
+      await stopSystem();
+    }
+  }
+
+  /// Nearby works only while the user is in the app (owner decision): the
+  /// phone goes on receiving outside it, from the network alone.
+  void setInApp(bool inApp) {
+    _inApp = inApp;
+    _leftSinceStop |= !inApp;
+    unawaited(_inTurn(() => ApexCore.instance.setNearby(inApp)));
+  }
+
+  Future<void> startIfStoppedFromNotice() async {
+    if (_stoppedFromNotice && _leftSinceStop) {
+      _stoppedFromNotice = false;
+      await _startSystem();
+    }
+  }
+
+  Future<void> stopSystem() => _inTurn(_stopNow);
+
+  Future<void> _stopNow() async {
+    await SystemNotices.instance.stopReceiving();
     await ApexCore.instance.stop();
     _isRunning = false;
     _devices.clear();
@@ -162,6 +228,9 @@ class HomeController extends ChangeNotifier {
 
   /// Pings favorites after the socket is reopened, so the ping is not lost.
   Future<void> refreshDiscovery() async {
+    if (_stoppedFromNotice) {
+      return retryStart();
+    }
     switch (findDevicesAction(isRunning: _isRunning, startFailed: _startFailed)) {
       case FindDevices.wait:
         return;

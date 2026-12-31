@@ -20,13 +20,17 @@ class ReceiveTab extends StatefulWidget {
   final Device? localDevice;
   final bool isRunning;
   final bool startFailed;
+
+  /// The user stopped it from the phone's notice.
+  final bool stopped;
   final VoidCallback onRetry;
   const ReceiveTab(
       {required this.localDevice,
       required this.isRunning,
       required this.startFailed,
       required this.onRetry,
-      super.key});
+      this.stopped = false,
+    super.key});
 
   @override
   State<ReceiveTab> createState() => _ReceiveTabState();
@@ -106,7 +110,7 @@ class _ReceiveTabState extends State<ReceiveTab>
   Widget _buildNotReady() {
     final c = ApexColors.of(context);
     final l10n = AppLocalizations.of(context);
-    if (!widget.startFailed) {
+    if (!widget.startFailed && !widget.stopped) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -136,7 +140,7 @@ class _ReceiveTabState extends State<ReceiveTab>
             ),
             const SizedBox(height: 24),
             Text(
-              l10n.startFailed,
+              widget.stopped ? l10n.receivingStopped : l10n.startFailed,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -144,7 +148,7 @@ class _ReceiveTabState extends State<ReceiveTab>
             const SizedBox(height: 16),
             FilledButton(
               onPressed: widget.onRetry,
-              child: Text(l10n.retry),
+              child: Text(widget.stopped ? l10n.startReceiving : l10n.retry),
             ),
           ],
         ),
@@ -483,7 +487,7 @@ class _ReceiveTabState extends State<ReceiveTab>
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: value));
-              ApexSnackBar.info(
+              ApexSnackBar.success(
                   context, AppLocalizations.of(context).textCopied);
             },
           ),

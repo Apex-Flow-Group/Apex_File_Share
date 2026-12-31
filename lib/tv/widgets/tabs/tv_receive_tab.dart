@@ -493,7 +493,7 @@ class _TVReceiveTabState extends State<TVReceiveTab>
           icon: Icons.copy_rounded,
           onTap: () {
             Clipboard.setData(ClipboardData(text: value));
-            ApexSnackBar.info(context, AppLocalizations.of(context).textCopied);
+            ApexSnackBar.success(context, AppLocalizations.of(context).textCopied);
           },
         ),
       ],

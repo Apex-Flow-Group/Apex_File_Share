@@ -10,8 +10,8 @@ import 'mobile/screens/home_screen.dart';
 import 'platform/system_colors.dart';
 import 'screens/intro_screen.dart';
 import 'screens/splash_screen.dart';
-import 'services/desktop_notification_service.dart';
 import 'services/settings_service.dart';
+import 'services/system_notices.dart';
 import 'shared/apex_theme.dart';
 import 'tv/screens/tv_home_screen.dart';
 import 'tv/screens/tv_intro_screen.dart';
@@ -59,7 +59,7 @@ class _BootApp extends StatelessWidget {
   Future<SettingsService> _initAll() async {
     await PlatformDetector.instance.initialize();
     await ApexCore.instance.initialize();
-    await DesktopNotificationService.instance.initialize();
+    await SystemNotices.instance.initialize();
     // نعيد تحميل settings لتمرير instance جديدة لـ FileShareApp
     final s = SettingsService();
     await s.loadSettings();
@@ -101,7 +101,7 @@ class FileShareApp extends StatelessWidget {
           darkTheme: apexTheme(Brightness.dark, system: system, accent: accent),
           themeMode: settings.themeMode,
           builder: (context, child) {
-            DesktopNotificationService.instance.locale =
+            SystemNotices.instance.locale =
                 Localizations.localeOf(context);
             return child ?? const SizedBox.shrink();
           },

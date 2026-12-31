@@ -86,7 +86,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editDeviceName => 'تعديل اسم الجهاز';
 
   @override
-  String get deviceNameUpdated => 'تم تحديث اسم الجهاز';
+  String get deviceNameUpdated => 'حُدّث اسم الجهاز';
 
   @override
   String get device => 'الجهاز';
@@ -347,7 +347,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get delete => 'حذف';
 
   @override
-  String get sortPreferenceSaved => 'تم حفظ تفضيلات الترتيب';
+  String get sortPreferenceSaved => 'حُفظ الترتيب';
 
   @override
   String get connectionRequest => 'طلب اتصال';
@@ -458,18 +458,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get textCopied => 'نُسخ النص';
 
   @override
-  String get fileReceived => 'تم استلام ملف';
+  String get fileReceived => 'استُقبل ملف';
 
   @override
   String filesReceivedTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'تم استلام $count ملف',
-      many: 'تم استلام $count ملفاً',
-      few: 'تم استلام $count ملفات',
-      two: 'تم استلام ملفين',
-      one: 'تم استلام ملف',
+      other: 'استُقبل $count ملف',
+      many: 'استُقبل $count ملفاً',
+      few: 'استُقبلت $count ملفات',
+      two: 'استُقبل ملفان',
+      one: 'استُقبل ملف',
     );
     return '$_temp0';
   }
@@ -772,7 +772,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get downloading => 'جارٍ التنزيل…';
 
   @override
-  String get sendDeclined => 'رفض الجهاز الآخر الاستلام';
+  String get sendDeclined => 'رفض الجهاز الآخر الاستقبال';
 
   @override
   String get sendNoAnswer => 'لم يُجب صاحب الجهاز الآخر';
@@ -1089,7 +1089,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get updateTapToRestart => 'اضغط للتثبيت وإعادة التشغيل';
 
   @override
-  String get notifFileReceivedTitle => 'اكتمل الاستلام';
+  String get notifFileReceivedTitle => 'اكتمل الاستقبال';
 
   @override
   String notifFromDevice(String fileName, String fromDevice) {
@@ -1104,6 +1104,55 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notifShareUploadTitle => 'رُفع ملف إلى مجلدك المشترك';
+
+  @override
+  String get notifOpenToAccept => 'افتح التطبيق للقبول';
+
+  @override
+  String get notifOnlySendingTitle => 'جارٍ إكمال الإرسال';
+
+  @override
+  String get notifOnlySendingBody =>
+      'توقف الاستقبال، ولن يصلك شيء حتى يُشغَّل من جديد';
+
+  @override
+  String get notifOpenToRead => 'افتح التطبيق لقراءتها';
+
+  @override
+  String get notifReceivingTitle => 'جاهز للاستقبال';
+
+  @override
+  String get notifReceivingBody => 'تصلك الملفات والرسائل وأنت خارج التطبيق';
+
+  @override
+  String get notifReceivingStop => 'إيقاف الاستقبال';
+
+  @override
+  String get receivingStopped => 'الاستقبال متوقف';
+
+  @override
+  String get startReceiving => 'تشغيل الاستقبال';
+
+  @override
+  String get receivingAndSearchStopped => 'الاستقبال والبحث متوقفان';
+
+  @override
+  String get startReceivingAndSearch => 'تشغيل الاستقبال والبحث';
+
+  @override
+  String get notifReceivingChannel => 'الاستقبال خارج التطبيق';
+
+  @override
+  String get notifRequestsChannel => 'طلبات تنتظر موافقتك';
+
+  @override
+  String get notifMessagesChannel => 'الرسائل';
+
+  @override
+  String get notifTransfersChannel => 'إرسال الملفات واستقبالها';
+
+  @override
+  String get notifications => 'الإشعارات';
 
   @override
   String get tourApkShareDesc => 'شارك تطبيقاتك المثبتة مع الأجهزة الأخرى';
@@ -1177,9 +1226,9 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp2 = intl.Intl.pluralLogic(
       saved,
       locale: localeName,
-      other: 'وصل $saved من $_temp0 من $name',
-      one: 'وصل ملف واحد من $_temp1 من $name',
-      zero: 'لم يصل أي ملف من $name',
+      other: 'حُفظ $saved من $_temp0 من $name',
+      one: 'حُفظ ملف واحد من $_temp1 من $name',
+      zero: 'لم يُحفظ أي ملف من $name',
     );
     return '$_temp2';
   }

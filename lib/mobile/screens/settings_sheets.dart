@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../services/settings_service.dart';
 import '../../shared/apex_bottom_sheet.dart';
 import '../../shared/apex_colors.dart';
+import '../../shared/apex_icons.dart';
 import '../../shared/apex_snackbar.dart';
 import '../../utils/apex_logger.dart';
 
@@ -75,7 +76,7 @@ class SettingsSheets {
         context.mounted) {
       await ApexCore.instance.updateDeviceName(newName);
       if (context.mounted) {
-        ApexSnackBar.info(context, l10n.deviceNameUpdated);
+        ApexSnackBar.success(context, l10n.deviceNameUpdated);
       }
     }
   }
@@ -157,6 +158,8 @@ class SettingsSheets {
         else
           _PermissionItem(l10n.storageLabel, Icons.folder_rounded,
               c.tintOrange, Permission.storage),
+        _PermissionItem(l10n.notifications, ApexIcons.noticeInfo,
+            c.tintBlue, Permission.notification),
       ]);
     } else if (Platform.isIOS) {
       perms.addAll([

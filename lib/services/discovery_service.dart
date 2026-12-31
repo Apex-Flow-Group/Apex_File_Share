@@ -308,7 +308,16 @@ class DiscoveryService {
     _running = false;
     _broadcastTimer?.cancel();
     _closeSocket();
+    await _stopNearby();
+  }
 
+  Future<void> setNearby(bool on) async {
+    final d = _localDevice;
+    if (!_isAndroid || !_running || d == null || on == (_nearbyAdvertising || _nearbyDiscovering)) return;
+    await (on ? _startNearby(d) : _stopNearby());
+  }
+
+  Future<void> _stopNearby() async {
     if (_nearbyAdvertising) {
       await Nearby().stopAdvertising();
       _nearbyAdvertising = false;

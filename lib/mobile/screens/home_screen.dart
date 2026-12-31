@@ -9,6 +9,7 @@ import '../../features/chat/logic/chat_store.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../screens/about_screen.dart';
 import '../../services/settings_service.dart';
+import '../../services/system_notices.dart';
 import '../../services/update_service.dart';
 import '../../shared/apex_bottom_sheet.dart';
 import '../../shared/apex_snackbar.dart';
@@ -57,10 +58,25 @@ class _HomeScreenState extends State<HomeScreen>
     _ctrl.init();
     // The card's badge counts it too; this says who wrote, wherever the user is.
     _chatSub = ApexCore.instance.chat.incoming.listen((thread) {
-      if (mounted) {
+      if (SystemNotices.instance.away) {
+        SystemNotices.instance.message(thread.key, thread.name);
+      } else if (mounted) {
         ApexSnackBar.info(context, AppLocalizations.of(context).chatNewMessage(thread.name));
       }
     });
+    SystemNotices.instance
+      ..onStopReceiving = _ctrl.stopFromNotice
+      ..showInApp = (n) {
+        if (mounted) {
+          (n.failed ? ApexSnackBar.error : ApexSnackBar.info)(context, '${n.title}\n${n.body}');
+        }
+      }
+      // Never under an open sheet or page: a question may be waiting there.
+      ..openChat = (key) {
+        if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+          onOpenChatFromSheet(key);
+        }
+      };
   }
 
   StreamSubscription<ChatThread>? _chatSub;
@@ -96,6 +112,10 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    SystemNotices.instance
+      ..onStopReceiving = null
+      ..showInApp = null
+      ..openChat = null;
     _chatSub?.cancel();
     _ctrl.removeListener(_onStateChanged);
     _ctrl.dispose();
@@ -107,6 +127,10 @@ class _HomeScreenState extends State<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       UpdateService.instance.offerWhenIdle();
+      unawaited(_ctrl.startIfStoppedFromNotice());
+      _ctrl.setInApp(true);
+    } else if (state == AppLifecycleState.paused) {
+      _ctrl.setInApp(false);
     }
   }
 
@@ -203,6 +227,7 @@ class _HomeScreenState extends State<HomeScreen>
           pinnedDevices: _ctrl.pinnedDevices,
           isRunning: _ctrl.isRunning,
           startFailed: _ctrl.startFailed,
+          stopped: _ctrl.stoppedFromNotice,
           onRetry: _ctrl.retryStart,
           isPinned: _ctrl.isPinned,
           onPin: _ctrl.pinDevice,
@@ -219,6 +244,7 @@ class _HomeScreenState extends State<HomeScreen>
             localDevice: ApexCore.instance.localDevice,
             isRunning: _ctrl.isRunning,
             startFailed: _ctrl.startFailed,
+            stopped: _ctrl.stoppedFromNotice,
             onRetry: _ctrl.retryStart);
       case 2:
         return FilesTab(
@@ -298,7 +324,7 @@ class _HomeScreenState extends State<HomeScreen>
   Future<void> _saveSortPreference() async {
     await _ctrl.saveSortPreference();
     if (mounted) {
-      ApexSnackBar.info(
+      ApexSnackBar.success(
           context, AppLocalizations.of(context).sortPreferenceSaved);
     }
   }

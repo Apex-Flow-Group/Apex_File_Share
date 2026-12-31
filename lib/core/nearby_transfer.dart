@@ -103,6 +103,10 @@ class _Incoming {
   bool _senderGone = false;
   bool _missing = false;
 
+  /// Every file is saved. One that is not was told as a broken off receiving,
+  /// so the last file must not say that all came.
+  bool get cameWhole => batch.allFilesEnded && !_missing;
+
   void savingStarted() => _saving++;
 
   /// [saved] is null for a payload that was none of the accepted files.

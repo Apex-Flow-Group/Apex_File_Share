@@ -10,12 +10,10 @@ import '../../../features/send/logic/send_folder.dart';
 import '../../../features/send/ui/send_outcome_message.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../models/device.dart';
-import '../../../services/desktop_notification_service.dart';
 import '../../../services/transfer_progress_service.dart';
 import '../../../shared/apex_icons.dart';
 import '../../../shared/device_card.dart';
 import '../../../shared/transfer_progress_indicator.dart';
-import '../../../utils/path_name.dart';
 import '../tv_apps_dialog.dart';
 import '../tv_file_browser.dart';
 
@@ -151,11 +149,6 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
           sent: l10n.sendComplete,
           failed: l10n.sendFailed);
     }
-    final label = paths.length == 1
-        ? fileNameOf(paths.first)
-        : l10n.clipboardFileCount(paths.length);
-    await DesktopNotificationService.instance
-        .showSendResult(outcome, label);
   }
 
   Future<void> _sendApp() async {
@@ -218,15 +211,13 @@ class _TVDeviceCardState extends State<TVDeviceCard> {
     }
 
     try {
-      final (:outcome, :label) =
+      final (:outcome, label: _) =
           await sendFolderZipped(folderPath, widget.device, onZipped: closeCompressing);
       closeCompressing();
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         showSendOutcome(context, outcome, sent: l10n.folderSent, failed: l10n.sendFailed);
       }
-      await DesktopNotificationService.instance
-          .showSendResult(outcome, label);
     } finally {
       closeCompressing();
     }

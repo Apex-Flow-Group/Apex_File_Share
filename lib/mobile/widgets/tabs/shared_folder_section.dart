@@ -114,7 +114,7 @@ class _SharedFolderSectionState extends State<SharedFolderSection> {
       }
     } catch (e) {
       ApexLogger.instance.log('SHARE', 'Deleting a shared file failed: $e', LogLevel.error);
-      if (mounted) ApexSnackBar.error(context, l10n.uploadFailed);
+      if (mounted) ApexSnackBar.error(context, l10n.filesDeleteFailed(1));
     }
   }
 
