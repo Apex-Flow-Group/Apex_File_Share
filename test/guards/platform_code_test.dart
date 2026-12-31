@@ -17,7 +17,7 @@ const _legacyOsCode = <String, int>{
   'lib/mobile/screens/settings_sheets.dart': 3,
   'lib/mobile/widgets/connection_widget.dart': 1,
   'lib/mobile/widgets/tabs/receive_tab.dart': 1,
-  'lib/screens/about_screen.dart': 6,
+  'lib/screens/about_screen.dart': 5,
   'lib/services/clipboard_monitor_service.dart': 2,
   'lib/services/desktop_notification_service.dart': 3,
   'lib/services/discovery_service.dart': 1,

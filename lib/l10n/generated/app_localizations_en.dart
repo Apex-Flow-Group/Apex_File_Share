@@ -1036,9 +1036,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateUpToDate => 'Up to date';
 
   @override
-  String get updateUpToDateHint => 'You have the latest version';
-
-  @override
   String get updateTapToDownload => 'Tap to download';
 
   @override
@@ -1122,9 +1119,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appsNoUserApps => 'No apps you installed';
-
-  @override
-  String get updateNow => 'Download update';
 
   @override
   String get later => 'Later';
@@ -1231,5 +1225,5 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get updateDownloadFailed => 'Couldn\'t download the new version';
+  String get updateDownloadFailed => 'Couldn\'t download the update';
 }

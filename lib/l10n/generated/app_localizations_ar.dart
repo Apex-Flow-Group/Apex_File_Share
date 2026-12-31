@@ -1077,9 +1077,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get updateUpToDate => 'التطبيق محدّث';
 
   @override
-  String get updateUpToDateHint => 'لديك أحدث إصدار';
-
-  @override
   String get updateTapToDownload => 'اضغط للتنزيل';
 
   @override
@@ -1162,9 +1159,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appsNoUserApps => 'لا تطبيقات ثبّتها بنفسك';
-
-  @override
-  String get updateNow => 'تنزيل التحديث';
 
   @override
   String get later => 'لاحقاً';
@@ -1290,5 +1284,5 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get updateDownloadFailed => 'تعذّر تنزيل الإصدار الجديد';
+  String get updateDownloadFailed => 'تعذّر تنزيل التحديث';
 }

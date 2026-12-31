@@ -52,7 +52,6 @@ class _HomeScreenState extends State<HomeScreen>
     };
     _ctrl.onStartFailed = () =>
         ApexSnackBar.error(context, AppLocalizations.of(context).startFailed);
-    _ctrl.onUpdateAvailable = showUpdateAvailableSheet;
     _ctrl.onUpdateReady = showUpdateReadySheet;
     _ctrl.addListener(_onStateChanged);
     _ctrl.init();
@@ -283,10 +282,6 @@ class _HomeScreenState extends State<HomeScreen>
       child: SettingsScreen(
         settings: widget.settings,
         embedded: true,
-        onDebugUpdateTap: () {
-          Navigator.pop(context);
-          showUpdateAvailableSheet();
-        },
       ),
     );
   }

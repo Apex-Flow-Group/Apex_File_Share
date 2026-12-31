@@ -1844,12 +1844,6 @@ abstract class AppLocalizations {
   /// **'Up to date'**
   String get updateUpToDate;
 
-  /// No description provided for @updateUpToDateHint.
-  ///
-  /// In en, this message translates to:
-  /// **'You have the latest version'**
-  String get updateUpToDateHint;
-
   /// No description provided for @updateTapToDownload.
   ///
   /// In en, this message translates to:
@@ -2012,12 +2006,6 @@ abstract class AppLocalizations {
   /// **'No apps you installed'**
   String get appsNoUserApps;
 
-  /// No description provided for @updateNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Download update'**
-  String get updateNow;
-
   /// No description provided for @later.
   ///
   /// In en, this message translates to:
@@ -2177,7 +2165,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateDownloadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t download the new version'**
+  /// **'Couldn\'t download the update'**
   String get updateDownloadFailed;
 }
 

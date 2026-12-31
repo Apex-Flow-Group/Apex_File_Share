@@ -17,12 +17,10 @@ import 'tour_screen.dart';
 class SettingsScreen extends StatelessWidget {
   final SettingsService settings;
   final bool embedded;
-  final VoidCallback? onDebugUpdateTap;
 
   const SettingsScreen({
     required this.settings,
     this.embedded = false,
-    this.onDebugUpdateTap,
     super.key,
   });
 
@@ -163,13 +161,6 @@ class SettingsScreen extends StatelessWidget {
                   builder: (_) => TourScreen(settings: settings),
                 ),
               ),
-            ),
-            _SettingsTile(
-              icon: Icons.system_update_rounded,
-              iconColor: c.tintOrange,
-              title: 'Update Sheet',
-              subtitle: 'Preview update available dialog',
-              onTap: onDebugUpdateTap,
             ),
           ]),
         ],

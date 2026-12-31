@@ -416,7 +416,6 @@
   "updateCheck": "Check for Updates",
   "updateChecking": "Checking…",
   "updateUpToDate": "Up to date",
-  "updateUpToDateHint": "You have the latest version",
   "updateTapToDownload": "Tap to download",
   "updateReadyToInstall": "Update ready to install",
   "updateTapToRestart": "Tap to install and restart",
@@ -447,7 +446,6 @@
   "tourApkShareDesc": "Share your installed apps with other devices",
   "tourMultiPlatformDesc": "Phone, tablet, PC and TV",
   "appsNoUserApps": "No apps you installed",
-  "updateNow": "Download update",
   "later": "Later",
   "updateInstallsAfterTransfer": "You'll be asked to install when the transfer ends",
   "updateDownloadedReady": "The app restarts during installation",
@@ -498,5 +496,5 @@
       "build": {"type": "String"}
     }
   },
-  "updateDownloadFailed": "Couldn't download the new version"
+  "updateDownloadFailed": "Couldn't download the update"
 }

@@ -8,6 +8,7 @@ import '../../services/update_service.dart';
 import '../../shared/apex_bottom_sheet.dart';
 import '../../shared/apex_colors.dart';
 import '../../shared/apex_icons.dart';
+import '../../shared/apex_snackbar.dart';
 import '../../shared/closes_with_request.dart';
 import '../../utils/file_utils.dart';
 
@@ -382,55 +383,17 @@ mixin HomeDialogs<T extends StatefulWidget> on State<T> {
     );
   }
 
-  // ─── Update Available Sheet ────────────────────────────────────────────────
-
-  void showUpdateAvailableSheet() {
-    final l10n = AppLocalizations.of(context);
-    final color = Theme.of(context).colorScheme.primary;
-    ApexBottomSheet.show(context,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(18)),
-              child: Icon(Icons.system_update_rounded, size: 36, color: color)),
-          const SizedBox(height: 14),
-          Text(l10n.updateAvailable,
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 22),
-          Row(children: [
-            Expanded(
-                child: FilledButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                UpdateService.instance.startFlexibleDownload();
-              },
-              icon: const Icon(Icons.download_rounded, size: 18),
-              label: Text(l10n.updateNow),
-              style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14)),
-            )),
-            const SizedBox(width: 10),
-            Expanded(
-                child: OutlinedButton(
-              onPressed: () => Navigator.pop(context),
-              style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14)),
-              child: Text(l10n.later),
-            )),
-          ]),
-        ]));
-  }
-
   // ─── Update Ready Sheet ────────────────────────────────────────────────────
 
+  bool _updateReadySheetOpen = false;
+
   void showUpdateReadySheet() {
-    final c = ApexColors.of(context);
-    if (!mounted) {
+    // Every return to the app offers it again.
+    if (!mounted || _updateReadySheetOpen) {
       return;
     }
+    _updateReadySheetOpen = true;
+    final c = ApexColors.of(context);
     final l10n = AppLocalizations.of(context);
     final isBusy = TransferProgressService().isTransferring;
     // However it closes, a busy sheet starts the wait for the transfer;
@@ -462,6 +425,10 @@ mixin HomeDialogs<T extends StatefulWidget> on State<T> {
                 child: FilledButton.icon(
                   onPressed: () {
                     Navigator.pop(context);
+                    // A transfer began while the sheet was open: the install waits for it.
+                    if (TransferProgressService().isTransferring) {
+                      ApexSnackBar.info(context, l10n.updateInstallsAfterTransfer);
+                    }
                     UpdateService.instance.completeUpdate();
                   },
                   icon: const Icon(Icons.install_mobile_rounded, size: 18),
@@ -481,6 +448,7 @@ mixin HomeDialogs<T extends StatefulWidget> on State<T> {
                 child: Text(isBusy ? l10n.ok : l10n.later),
               )),
         ])).whenComplete(() {
+      _updateReadySheetOpen = false;
       if (isBusy) {
         UpdateService.instance.offerWhenIdle();
       }

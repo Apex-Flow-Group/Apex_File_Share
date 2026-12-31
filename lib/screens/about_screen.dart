@@ -9,14 +9,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../platform/desktop_update_service.dart';
-import '../services/transfer_progress_service.dart';
-import '../services/update_service.dart';
 import '../shared/apex_colors.dart';
 import '../shared/apex_header.dart';
 import '../shared/apex_icons.dart';
-import '../shared/apex_snackbar.dart';
 import '../shared/restart_to_update.dart';
 import '../utils/apex_logger.dart';
+import 'update_tile.dart';
 
 const _kPlayStoreUrl =
     'https://play.google.com/store/apps/dev?id=5409981776310932919';
@@ -38,29 +36,12 @@ class AboutScreen extends StatefulWidget {
 class _AboutScreenState extends State<AboutScreen> {
   String _version = '';
   int? _build;
-  _CheckState _checkState = _CheckState.idle;
   _DesktopCheck _desktopCheck = _DesktopCheck.idle;
-  StreamSubscription<UpdateState>? _updateSub;
 
   @override
   void initState() {
     super.initState();
     _loadVersion();
-    // إذا كان هناك تحديث جاهز قبل فتح الشاشة — اعكسه مباشرة
-    if (!kIsWeb && Platform.isAndroid) {
-      final svc = UpdateService.instance;
-      if (svc.updateDownloaded) {
-        _checkState = _CheckState.readyToInstall;
-      } else if (svc.updateAvailable) {
-        _checkState = _CheckState.available;
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _updateSub?.cancel();
-    super.dispose();
   }
 
   Future<void> _loadVersion() async {
@@ -84,48 +65,6 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   // ─── منطق التحديث ──────────────────────────────────────────────────────────
-
-  Future<void> _checkForUpdate() async {
-    if (_checkState == _CheckState.checking ||
-        _checkState == _CheckState.downloading) {
-      return;
-    }
-    setState(() => _checkState = _CheckState.checking);
-
-    await UpdateService.instance.checkForUpdate();
-    if (!mounted) {
-      return;
-    }
-
-    final svc = UpdateService.instance;
-    if (svc.updateDownloaded) {
-      setState(() => _checkState = _CheckState.readyToInstall);
-    } else if (svc.state == UpdateState.available) {
-      setState(() => _checkState = _CheckState.available);
-    } else {
-      setState(() => _checkState = _CheckState.upToDate);
-    }
-  }
-
-  Future<void> _downloadUpdate() async {
-    setState(() => _checkState = _CheckState.downloading);
-    // اشتراك واحد مُخزَّن — يُلغى عند dispose أو الانتهاء
-    await _updateSub?.cancel();
-    _updateSub = UpdateService.instance.stateStream.listen((s) {
-      if (!mounted) {
-        return;
-      }
-      if (s == UpdateState.readyToInstall || s == UpdateState.waitingForIdle) {
-        setState(() => _checkState = _CheckState.readyToInstall);
-        unawaited(_updateSub?.cancel());
-      } else if (s == UpdateState.idle) {
-        // فشل التحميل — عودة لحالة available ليتمكن من المحاولة مجدداً
-        setState(() => _checkState = _CheckState.available);
-        unawaited(_updateSub?.cancel());
-      }
-    });
-    await UpdateService.instance.startFlexibleDownload();
-  }
 
   Future<void> _checkDesktopUpdate() async {
     if (_desktopCheck == _DesktopCheck.checking) {
@@ -157,22 +96,6 @@ class _AboutScreenState extends State<AboutScreen> {
           _desktopCheck = _DesktopCheck.downloadFailed;
         }
       });
-    }
-  }
-
-  Future<void> _installUpdate() async {
-    // Installing restarts the app, so a running transfer comes first.
-    // The install sheet shows again once the transfer ends.
-    if (TransferProgressService().isTransferring) {
-      ApexSnackBar.info(
-          context, AppLocalizations.of(context).updateInstallsAfterTransfer);
-      UpdateService.instance.offerWhenIdle();
-      return;
-    }
-    await UpdateService.instance.completeUpdate();
-    // التطبيق سيُعاد تشغيله — لكن كحماية إذا لم يحدث ذلك
-    if (mounted) {
-      setState(() => _checkState = _CheckState.idle);
     }
   }
 
@@ -221,7 +144,7 @@ class _AboutScreenState extends State<AboutScreen> {
         const SizedBox(height: 12),
         // ─── Update: Google Play on Android, the company server on Windows.
         if (!kIsWeb && Platform.isAndroid) ...[
-          _buildUpdateButton(context, l10n),
+          const PlayUpdateTile(),
           const SizedBox(height: 6),
         ],
         if (DesktopUpdateService.supported) ...[
@@ -429,60 +352,6 @@ class _AboutScreenState extends State<AboutScreen> {
     );
   }
 
-  // ─── زر التحقق من التحديث ──────────────────────────────────────────────────
-
-  Widget _buildUpdateButton(BuildContext context, AppLocalizations l10n) {
-    final c = ApexColors.of(context);
-    switch (_checkState) {
-      case _CheckState.idle:
-        return _UpdateTile(
-          icon: Icons.system_update_rounded,
-          color: Theme.of(context).colorScheme.primary,
-          label: l10n.updateCheck,
-          onTap: _checkForUpdate,
-        );
-      case _CheckState.checking:
-        return _UpdateTile(
-          icon: Icons.sync_rounded,
-          color: Theme.of(context).colorScheme.primary,
-          label: l10n.updateChecking,
-          loading: true,
-        );
-      case _CheckState.upToDate:
-        return _UpdateTile(
-          icon: Icons.check_circle_rounded,
-          color: c.success,
-          label: l10n.updateUpToDate,
-          subtitle: l10n.updateUpToDateHint,
-          onTap: _checkForUpdate, // يتيح إعادة التحقق
-        );
-      case _CheckState.available:
-        return _UpdateTile(
-          icon: Icons.new_releases_rounded,
-          color: c.tintOrange,
-          label: l10n.updateAvailable,
-          subtitle: l10n.updateTapToDownload,
-          onTap: _downloadUpdate,
-          badge: true,
-        );
-      case _CheckState.downloading:
-        return _UpdateTile(
-          icon: Icons.download_rounded,
-          color: Theme.of(context).colorScheme.primary,
-          label: l10n.downloading,
-          loading: true,
-        );
-      case _CheckState.readyToInstall:
-        return _UpdateTile(
-          icon: Icons.install_mobile_rounded,
-          color: c.success,
-          label: l10n.updateReadyToInstall,
-          subtitle: l10n.updateTapToRestart,
-          onTap: _installUpdate,
-          badge: true,
-        );
-    }
-  }
   /// Windows: the same tile, driven by the company server's update
   /// (DesktopUpdateService); what it downloads also shows in the sidebar.
   Widget _buildDesktopUpdateButton(BuildContext context, AppLocalizations l10n) {
@@ -496,14 +365,14 @@ class _AboutScreenState extends State<AboutScreen> {
         if (release != null) {
           switch (state) {
             case DesktopUpdateState.downloading:
-              return _UpdateTile(
+              return UpdateTile(
                 icon: ApexIcons.updateDownloading,
                 color: primary,
                 label: l10n.downloading,
                 loading: true,
               );
             case DesktopUpdateState.ready:
-              return _UpdateTile(
+              return UpdateTile(
                 icon: ApexIcons.restartToUpdate,
                 color: c.success,
                 label: l10n.desktopUpdateTitle(release.version, '${release.build}'),
@@ -512,7 +381,7 @@ class _AboutScreenState extends State<AboutScreen> {
                 badge: true,
               );
             case DesktopUpdateState.waitingForIdle:
-              return _UpdateTile(
+              return UpdateTile(
                 icon: ApexIcons.updateWaiting,
                 color: c.success,
                 label: l10n.desktopUpdateTitle(release.version, '${release.build}'),
@@ -523,34 +392,33 @@ class _AboutScreenState extends State<AboutScreen> {
           }
         }
         return switch (_desktopCheck) {
-          _DesktopCheck.checking => _UpdateTile(
+          _DesktopCheck.checking => UpdateTile(
               icon: Icons.sync_rounded,
               color: primary,
               label: l10n.updateChecking,
               loading: true,
             ),
-          _DesktopCheck.upToDate => _UpdateTile(
+          _DesktopCheck.upToDate => UpdateTile(
               icon: Icons.check_circle_rounded,
               color: c.success,
               label: l10n.updateUpToDate,
-              subtitle: l10n.updateUpToDateHint,
               onTap: _checkDesktopUpdate,
             ),
-          _DesktopCheck.failed => _UpdateTile(
+          _DesktopCheck.failed => UpdateTile(
               icon: Icons.sync_problem_rounded,
               color: c.tintOrange,
               label: l10n.updateCheckFailed,
               subtitle: l10n.updateCheckFailedHint,
               onTap: _checkDesktopUpdate,
             ),
-          _DesktopCheck.downloadFailed => _UpdateTile(
+          _DesktopCheck.downloadFailed => UpdateTile(
               icon: Icons.sync_problem_rounded,
               color: c.tintOrange,
               label: l10n.updateDownloadFailed,
               subtitle: l10n.updateCheckFailedHint,
               onTap: _checkDesktopUpdate,
             ),
-          _DesktopCheck.idle => _UpdateTile(
+          _DesktopCheck.idle => UpdateTile(
               icon: Icons.system_update_rounded,
               color: primary,
               label: l10n.updateCheck,
@@ -565,121 +433,3 @@ class _AboutScreenState extends State<AboutScreen> {
 /// What the Windows check button last found; downloading and ready come
 /// from DesktopUpdateService itself.
 enum _DesktopCheck { idle, checking, upToDate, failed, downloadFailed }
-
-// ─── حالات التحديث ──────────────────────────────────────────────────────────
-
-enum _CheckState {
-  idle,
-  checking,
-  upToDate,
-  available,
-  downloading,
-  readyToInstall
-}
-
-// ─── Tile التحديث ───────────────────────────────────────────────────────────
-
-class _UpdateTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final String? subtitle;
-  final VoidCallback? onTap;
-  final bool loading;
-  final bool badge;
-
-  const _UpdateTile({
-    required this.icon,
-    required this.color,
-    required this.label,
-    this.subtitle,
-    this.onTap,
-    this.loading = false,
-    this.badge = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = ApexColors.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark
-              ? color.withValues(alpha: 0.12)
-              : color.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // أيقونة أو مؤشر تحميل
-            loading
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: color,
-                    ),
-                  )
-                : Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(icon, size: 20, color: color),
-                      if (badge)
-                        Positioned(
-                          top: -3,
-                          right: -3,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: c.tintRed,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle!,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: color.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            if (onTap != null && !loading) ...[
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right_rounded,
-                  size: 16, color: color.withValues(alpha: 0.6)),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}

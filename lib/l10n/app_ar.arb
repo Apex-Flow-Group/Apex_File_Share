@@ -359,7 +359,6 @@
   "updateCheck": "التحقق من التحديثات",
   "updateChecking": "جارٍ التحقق…",
   "updateUpToDate": "التطبيق محدّث",
-  "updateUpToDateHint": "لديك أحدث إصدار",
   "updateTapToDownload": "اضغط للتنزيل",
   "updateReadyToInstall": "التحديث جاهز للتثبيت",
   "updateTapToRestart": "اضغط للتثبيت وإعادة التشغيل",
@@ -390,7 +389,6 @@
   "tourApkShareDesc": "شارك تطبيقاتك المثبتة مع الأجهزة الأخرى",
   "tourMultiPlatformDesc": "الهاتف والجهاز اللوحي والحاسوب والتلفاز",
   "appsNoUserApps": "لا تطبيقات ثبّتها بنفسك",
-  "updateNow": "تنزيل التحديث",
   "later": "لاحقاً",
   "updateInstallsAfterTransfer": "ستظهر نافذة التثبيت بعد انتهاء النقل",
   "updateDownloadedReady": "يُعاد تشغيل التطبيق أثناء التثبيت",
@@ -429,5 +427,5 @@
   "updateCheckFailed": "تعذّر التحقق من التحديثات",
   "updateCheckFailedHint": "حاول مرة أخرى بعد قليل",
   "aboutVersion": "الإصدار {version} (رقم البناء {build})",
-  "updateDownloadFailed": "تعذّر تنزيل الإصدار الجديد"
+  "updateDownloadFailed": "تعذّر تنزيل التحديث"
 }

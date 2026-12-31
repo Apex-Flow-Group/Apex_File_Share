@@ -83,7 +83,6 @@ class HomeController extends ChangeNotifier {
   void Function(BrokenOffReceive)? onReceiveBrokenOff;
   void Function(ConnectionRequest request)? onConnectionRequest;
   void Function()? onStartFailed;
-  void Function()? onUpdateAvailable;
   void Function()? onUpdateReady;
 
   // ─── Initialization ─────────────────────────────────────────────────────────
@@ -443,18 +442,11 @@ class HomeController extends ChangeNotifier {
 
   void _initUpdateService() {
     UpdateService.instance.stateStream.listen((updateState) {
-      switch (updateState) {
-        case UpdateState.available:
-          onUpdateAvailable?.call();
-        case UpdateState.readyToInstall:
-          onUpdateReady?.call();
-        case UpdateState.downloading:
-        case UpdateState.waitingForIdle:
-        case UpdateState.idle:
-          break;
+      if (updateState == UpdateState.readyToInstall) {
+        onUpdateReady?.call();
       }
     });
-    UpdateService.instance.checkForUpdate();
+    unawaited(UpdateService.instance.checkAndOffer());
   }
 
   // ─── File operations service (for opening files) ────────────────────────────
