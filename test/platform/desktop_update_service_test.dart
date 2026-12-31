@@ -1,9 +1,11 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:apex_file_share/platform/desktop_update_service.dart';
+import 'package:apex_file_share/services/transfer_progress_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // SHA-256 of the three bytes "abc".
@@ -99,6 +101,74 @@ void main() {
 
     test('is refused when its bytes differ', () async {
       expect(await DesktopUpdateService.verifyFile(await write('abd'), release), isFalse);
+    });
+  });
+
+  group('restarting into the new build', () {
+    late Directory dir;
+    late File setup;
+    const release = DesktopRelease(version: '0.1.0', build: 2022, sha256: _abc, size: 3);
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('apex_update');
+      setup = File('${dir.path}/setup.exe')..writeAsStringSync('abc');
+      TransferProgressService().clearProgress();
+    });
+    tearDown(() async {
+      TransferProgressService().clearProgress();
+      await dir.delete(recursive: true);
+    });
+
+    test('an installer that cannot start fails, and can be pressed again', () async {
+      final svc = DesktopUpdateService.downloaded(release, setup,
+          run: (_) async => throw const FileSystemException('blocked'),
+          fetch: (_) async => null);
+      expect(await svc.restartToUpdate(), DesktopRestartProblem.notStarted);
+      expect(svc.state.value, DesktopUpdateState.ready);
+    });
+
+    test('an installer changed on disk is not run: it downloads again, without a failure',
+        () async {
+      setup.writeAsStringSync('abd');
+      final again = Completer<File?>();
+      final svc = DesktopUpdateService.downloaded(release, setup,
+          run: (_) async => fail('a changed installer ran'), fetch: (_) => again.future);
+      final downloading = Completer<void>();
+      svc.state.addListener(() {
+        if (svc.state.value == DesktopUpdateState.downloading) {
+          downloading.complete();
+        }
+      });
+      final restarted = svc.restartToUpdate();
+      await downloading.future;
+      again.complete(setup..writeAsStringSync('abc'));
+      expect(await restarted, isNull);
+      expect(svc.state.value, DesktopUpdateState.ready);
+    });
+
+    test('two quick presses are one restart', () async {
+      setup.writeAsStringSync('abd');
+      var downloads = 0;
+      final svc = DesktopUpdateService.downloaded(release, setup,
+          run: (_) async => fail('a changed installer ran'),
+          fetch: (_) async {
+            downloads++;
+            return null;
+          });
+      expect(await Future.wait([svc.restartToUpdate(), svc.restartToUpdate()]),
+          everyElement(DesktopRestartProblem.downloadFailed));
+      expect(downloads, 1);
+    });
+
+    test('a failure after waiting for the transfer is reported too', () async {
+      TransferProgressService().startBatch(1);
+      final svc = DesktopUpdateService.downloaded(release, setup,
+          run: (_) async => throw const FileSystemException('blocked'),
+          fetch: (_) async => null);
+      final restarted = svc.restartToUpdate();
+      expect(svc.state.value, DesktopUpdateState.waitingForIdle);
+      TransferProgressService().clearProgress();
+      expect(await restarted, DesktopRestartProblem.notStarted);
+      expect(svc.state.value, DesktopUpdateState.ready);
     });
   });
 

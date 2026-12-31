@@ -84,12 +84,40 @@ enum DesktopCheckResult {
   downloadFailed,
 }
 
+/// Why a restart into the new build did not happen.
+enum DesktopRestartProblem {
+  /// The installer could not start; it is still there to try again.
+  notStarted,
+
+  /// The installer had changed on disk, and downloading it again failed.
+  downloadFailed,
+}
+
 /// Windows only (owner decision 2026-12-14): the app looks for a newer build
 /// on the company server, downloads the installer itself and checks its size
 /// and SHA-256, then the user restarts the app and the installer runs
 /// silently and opens it again. No signature or device approval for this app.
 class DesktopUpdateService {
-  DesktopUpdateService._();
+  DesktopUpdateService._()
+      : _run = _startAndExit,
+        _fetchInstaller = _download;
+
+  /// With an installer already downloaded.
+  @visibleForTesting
+  DesktopUpdateService.downloaded(DesktopRelease release, File installer,
+      {required Future<void> Function(File) run,
+      required Future<File?> Function(DesktopRelease) fetch})
+      : _run = run,
+        _fetchInstaller = fetch {
+    _release = release;
+    _installer = installer;
+    state.value = DesktopUpdateState.ready;
+  }
+
+  /// Starts the installer and closes the app; throws when it cannot start.
+  final Future<void> Function(File) _run;
+  final Future<File?> Function(DesktopRelease) _fetchInstaller;
+
   static final DesktopUpdateService instance = DesktopUpdateService._();
 
   static const appId = 'transfer';
@@ -167,9 +195,13 @@ class DesktopUpdateService {
     if (latest == null || latest.build <= current) {
       return DesktopCheckResult.upToDate;
     }
+    return _get(latest);
+  }
+
+  Future<DesktopCheckResult> _get(DesktopRelease latest) async {
     _release = latest;
     state.value = DesktopUpdateState.downloading;
-    final file = await _download(latest);
+    final file = await _fetchInstaller(latest);
     if (file == null) {
       _release = null;
       state.value = DesktopUpdateState.none;
@@ -253,7 +285,7 @@ class DesktopUpdateService {
 
   /// Downloads into a folder of its own and keeps the file only when its size
   /// and SHA-256 match the release; an earlier download that matches is kept.
-  Future<File?> _download(DesktopRelease r) async {
+  static Future<File?> _download(DesktopRelease r) async {
     final dir = Directory(
         '${(await getTemporaryDirectory()).path}${Platform.pathSeparator}ApexTransferUpdate');
     final file = File(
@@ -334,38 +366,48 @@ class DesktopUpdateService {
   }
 
   /// Runs the installer and closes the app; during a transfer it waits for
-  /// the transfer to end first. Returns false when nothing could be started.
-  Future<bool> restartToUpdate() async {
+  /// the transfer to end first. Null when there is nothing to report.
+  /// A press while one is under way gets the same answer.
+  Future<DesktopRestartProblem?> restartToUpdate() =>
+      _restarting ??= _restart().whenComplete(() => _restarting = null);
+
+  Future<DesktopRestartProblem?>? _restarting;
+
+  Future<DesktopRestartProblem?> _restart() async {
     final file = _installer;
     final r = _release;
-    if (file == null || r == null || state.value == DesktopUpdateState.waitingForIdle) {
-      return false;
+    if (file == null || r == null) {
+      return null;
     }
     if (TransferProgressService().isTransferring) {
       state.value = DesktopUpdateState.waitingForIdle;
-      _idle.start(() => TransferProgressService().isTransferring, () => unawaited(_install(file, r)));
-      return true;
+      final done = Completer<DesktopRestartProblem?>();
+      _idle.start(() => TransferProgressService().isTransferring,
+          () => done.complete(_install(file, r)));
+      return done.future;
     }
     return _install(file, r);
   }
 
-  Future<bool> _install(File file, DesktopRelease r) async {
-    // Checked again just before it runs: the file sat in a temp folder.
-    if (!await file.exists() || !await verifyFile(file, r)) {
-      ApexLogger.instance.log('UPDATE', 'The installer changed on disk; downloading again', LogLevel.warning);
-      _installer = null;
-      _release = null;
-      state.value = DesktopUpdateState.none;
-      unawaited(check());
-      return false;
-    }
+  Future<DesktopRestartProblem?> _install(File file, DesktopRelease r) async {
     try {
-      await Process.start(file.path, silentArgs, mode: ProcessStartMode.detached);
+      // Checked again just before it runs: the file sat in a temp folder.
+      if (await file.exists() && await verifyFile(file, r)) {
+        await _run(file);
+        return null;
+      }
     } catch (e) {
       ApexLogger.instance.log('UPDATE', 'Could not start the installer: $e', LogLevel.error);
       state.value = DesktopUpdateState.ready;
-      return false;
+      return DesktopRestartProblem.notStarted;
     }
+    ApexLogger.instance.log('UPDATE', 'The installer changed on disk; downloading again', LogLevel.warning);
+    _installer = null;
+    return await _get(r) == DesktopCheckResult.found ? null : DesktopRestartProblem.downloadFailed;
+  }
+
+  static Future<void> _startAndExit(File installer) async {
+    await Process.start(installer.path, silentArgs, mode: ProcessStartMode.detached);
     // A moment for the installer to start, then the app closes so its files
     // can be replaced.
     await Future<void>.delayed(const Duration(milliseconds: 800));

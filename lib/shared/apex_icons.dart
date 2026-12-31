@@ -14,6 +14,9 @@ abstract final class ApexIcons {
   static const about = Icons.info_outline_rounded;
   static const updateDownloading = Icons.download_rounded;
   static const restartToUpdate = Icons.restart_alt_rounded;
+
+  /// The update waits for the transfer: nothing to press.
+  static const updateWaiting = Icons.schedule_rounded;
   static const menu = Icons.more_vert_rounded;
   static const close = Icons.close_rounded;
 

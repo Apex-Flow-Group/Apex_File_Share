@@ -6,7 +6,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../platform/desktop_update_service.dart';
 import '../../shared/apex_colors.dart';
 import '../../shared/apex_icons.dart';
-import '../../shared/apex_snackbar.dart';
+import '../../shared/restart_to_update.dart';
 
 /// One row of the sidebar: lit a step while the mouse is over it, and more
 /// while [lit] (selected, or what it opened is open). [compact] leaves the
@@ -297,16 +297,13 @@ class _UpdateRow extends StatelessWidget {
           _ => l10n.desktopUpdateRestart,
         };
         final ready = state == DesktopUpdateState.ready;
-        Future<void> restart() async {
-          if (!await svc.restartToUpdate() && context.mounted) {
-            ApexSnackBar.error(context, l10n.desktopUpdateFailed);
-          }
-        }
-
+        Future<void> restart() => restartToUpdate(context);
         final icon = Icon(
-            state == DesktopUpdateState.downloading
-                ? ApexIcons.updateDownloading
-                : ApexIcons.restartToUpdate,
+            switch (state) {
+              DesktopUpdateState.downloading => ApexIcons.updateDownloading,
+              DesktopUpdateState.waitingForIdle => ApexIcons.updateWaiting,
+              _ => ApexIcons.restartToUpdate,
+            },
             size: 20,
             color: c.text);
         Widget row = Container(
@@ -350,6 +347,8 @@ class _UpdateRow extends StatelessWidget {
         }
         return Semantics(
           button: ready,
+          // Its own: excludeSemantics drops the one below.
+          onTap: ready ? restart : null,
           label: '$title. $sub',
           excludeSemantics: true,
           child: Padding(

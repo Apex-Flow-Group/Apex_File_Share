@@ -81,6 +81,11 @@ void main() {
     await pump(tester, ConnectionWidget(device: _pc.copyWith(unreachable: true)));
     expect(dot(), isNot(green));
     expect(find.text(l10n.deviceUnreachable), findsOneWidget);
+    // It may still write to this device: its unread count stays in sight.
+    ApexCore.instance.chat.receive(_pc.chatPeer, _pc.name, 'hello');
+    await tester.pump();
+    expect(find.text(l10n.chatUnread(1)), findsOneWidget);
+    expect(find.text(l10n.deviceUnreachable), findsOneWidget);
     // Still usable: the message box stays, so a retry can reach it.
     await tester.tap(find.text('Office PC'));
     await tester.pumpAndSettle();

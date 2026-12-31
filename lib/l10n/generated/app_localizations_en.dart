@@ -428,7 +428,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceOffline => 'Currently offline';
 
   @override
-  String get deviceUnreachable => 'Could not reach it';
+  String get deviceUnreachable => 'Couldn\'t reach it';
 
   @override
   String get pickApp => 'Choose an app';
@@ -507,7 +507,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedIn => 'Saved in';
 
   @override
-  String get receiving => 'Receiving...';
+  String get receiving => 'Receiving…';
 
   @override
   String get fileSize => 'File Size';
@@ -773,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendUnreachable =>
-      'Could not reach the device. Make sure the app is open on it and both devices are on the same network.';
+      'Couldn\'t reach the device. Make sure the app is open on it and both devices are on the same network.';
 
   @override
   String get sendReceiverBusy =>
@@ -1159,7 +1159,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopUpdateRestart => 'Restart the app';
 
   @override
-  String get desktopUpdateAfterTransfer => 'Updates when the transfer ends';
+  String get desktopUpdateAfterTransfer => 'Installs when the transfer ends';
 
   @override
   String get desktopUpdateFailed => 'Couldn\'t start the update. Try again';

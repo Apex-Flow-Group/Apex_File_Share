@@ -305,6 +305,10 @@ class _DeviceCardState extends State<DeviceCard>
     );
   }
 
+  Widget _unread(AppLocalizations l10n, ApexColors c, int count) => Text(
+      l10n.chatUnread(count),
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.accent));
+
   Widget _head(BuildContext context, ApexColors c, bool expanded) {
     final l10n = AppLocalizations.of(context);
     final device = widget.device;
@@ -317,14 +321,16 @@ class _DeviceCardState extends State<DeviceCard>
         // Heard but not reached: said here, the one card every screen uses.
         final status = widget.status ?? (widget.usable && device.unreachable ? l10n.deviceUnreachable : null);
         if (status != null) {
-          second = Text(status,
+          final line = Text(status,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: c.muted));
+          // A device not reached may still write to this one.
+          second = expanded || unread == 0
+              ? line
+              : Wrap(spacing: 8, children: [_unread(l10n, c, unread), line]);
         } else if (!expanded && unread > 0) {
-          second = Text(l10n.chatUnread(unread),
-              style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w600, color: c.accent));
+          second = _unread(l10n, c, unread);
         } else {
           second = Row(children: [
             if (expanded) ...[

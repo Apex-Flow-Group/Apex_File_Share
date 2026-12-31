@@ -1195,14 +1195,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String desktopUpdateTitle(String version, String build) {
-    return 'إصدار جديد $version (البناء $build)';
+    return 'إصدار جديد $version (رقم البناء $build)';
   }
 
   @override
   String get desktopUpdateRestart => 'أعد تشغيل التطبيق';
 
   @override
-  String get desktopUpdateAfterTransfer => 'يُحدَّث بعد انتهاء النقل';
+  String get desktopUpdateAfterTransfer => 'يُثبَّت بعد انتهاء النقل';
 
   @override
   String get desktopUpdateFailed => 'تعذّر بدء التحديث. حاول مرة أخرى';
@@ -1215,7 +1215,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String aboutVersion(String version, String build) {
-    return 'الإصدار $version (البناء $build)';
+    return 'الإصدار $version (رقم البناء $build)';
   }
 
   @override

@@ -15,6 +15,7 @@ import '../shared/apex_colors.dart';
 import '../shared/apex_header.dart';
 import '../shared/apex_icons.dart';
 import '../shared/apex_snackbar.dart';
+import '../shared/restart_to_update.dart';
 import '../utils/apex_logger.dart';
 
 const _kPlayStoreUrl =
@@ -143,10 +144,10 @@ class _AboutScreenState extends State<AboutScreen> {
         });
   }
 
-  Future<void> _restartDesktopUpdate() async {
-    final l10n = AppLocalizations.of(context);
-    if (!await DesktopUpdateService.instance.restartToUpdate() && mounted) {
-      ApexSnackBar.error(context, l10n.desktopUpdateFailed);
+  Future<void> _restartDesktopUpdate(BuildContext context) async {
+    final problem = await restartToUpdate(context);
+    if (problem == DesktopRestartProblem.downloadFailed && mounted) {
+      setState(() => _desktopCheck = _DesktopCheck.downloadFailed);
     }
   }
 
@@ -498,12 +499,12 @@ class _AboutScreenState extends State<AboutScreen> {
                 color: c.success,
                 label: l10n.desktopUpdateTitle(release.version, '${release.build}'),
                 subtitle: l10n.desktopUpdateRestart,
-                onTap: _restartDesktopUpdate,
+                onTap: () => _restartDesktopUpdate(context),
                 badge: true,
               );
             case DesktopUpdateState.waitingForIdle:
               return _UpdateTile(
-                icon: ApexIcons.restartToUpdate,
+                icon: ApexIcons.updateWaiting,
                 color: c.success,
                 label: l10n.desktopUpdateTitle(release.version, '${release.build}'),
                 subtitle: l10n.desktopUpdateAfterTransfer,

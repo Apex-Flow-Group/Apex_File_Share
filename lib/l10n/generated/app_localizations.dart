@@ -851,7 +851,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Could not reach it'**
+  /// **'Couldn\'t reach it'**
   String get deviceUnreachable;
 
   /// No description provided for @pickApp.
@@ -977,7 +977,7 @@ abstract class AppLocalizations {
   /// No description provided for @receiving.
   ///
   /// In en, this message translates to:
-  /// **'Receiving...'**
+  /// **'Receiving…'**
   String get receiving;
 
   /// No description provided for @fileSize.
@@ -1481,7 +1481,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Could not reach the device. Make sure the app is open on it and both devices are on the same network.'**
+  /// **'Couldn\'t reach the device. Make sure the app is open on it and both devices are on the same network.'**
   String get sendUnreachable;
 
   /// No description provided for @sendReceiverBusy.
@@ -2057,7 +2057,7 @@ abstract class AppLocalizations {
   /// No description provided for @desktopUpdateAfterTransfer.
   ///
   /// In en, this message translates to:
-  /// **'Updates when the transfer ends'**
+  /// **'Installs when the transfer ends'**
   String get desktopUpdateAfterTransfer;
 
   /// No description provided for @desktopUpdateFailed.
