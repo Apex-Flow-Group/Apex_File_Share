@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/protocol/transfer_rules.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../services/system_notices.dart';
 import '../../../shared/apex_snackbar.dart';
 import '../data/send_http.dart';
 
@@ -27,7 +28,8 @@ String sendOutcomeMessage(
       SendOutcome.cancelled => l10n.sendCancelled,
     };
 
-/// Shows how a send ended; true when everything was sent.
+/// Shows how a send ended; true when everything was sent. While the app is
+/// not in front the system tells it instead ([SystemNotices.sendEnded]).
 bool showSendOutcome(
   BuildContext context,
   SendOutcome outcome, {
@@ -35,9 +37,15 @@ bool showSendOutcome(
   required String failed,
 }) {
   final ok = outcome == SendOutcome.sent;
-  ApexSnackBar.result(context,
-      ok: ok,
-      successMessage: sent,
-      failMessage: sendOutcomeMessage(AppLocalizations.of(context), outcome, sent: sent, failed: failed));
+  if (SystemNotices.instance.away) {
+    return ok;
+  }
+  final message = sendOutcomeMessage(AppLocalizations.of(context), outcome, sent: sent, failed: failed);
+  if (outcome == SendOutcome.cancelled) {
+    // The user's own doing, not a fault.
+    ApexSnackBar.info(context, message);
+  } else {
+    ApexSnackBar.result(context, ok: ok, successMessage: sent, failMessage: message);
+  }
   return ok;
 }

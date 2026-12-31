@@ -24,6 +24,7 @@ import '../platform/free_space.dart';
 import '../platform/owner_only.dart';
 import '../services/discovery_service.dart';
 import '../services/settings_service.dart';
+import '../services/system_notices.dart';
 import '../services/transfer_progress_service.dart';
 import '../utils/apex_logger.dart';
 import '../utils/path_utils.dart';
@@ -93,7 +94,7 @@ class ApexCore {
           _isAndroid ? await PathUtils.getTempCachePath() : await PathUtils.getReceivingPath()),
       place: _placeReceived,
     ),
-    onConnectionRequest: _connectionRequestController.add,
+    onConnectionRequest: _ask,
     onFileReceived: (e) {
       _fileReceivedController.add(e);
       chat.receivedFile(e);
@@ -124,8 +125,10 @@ class ApexCore {
   );
 
   late final ChatHttp _chat = ChatHttp(
-    onRequest: _connectionRequestController.add,
-    onMessage: (m) => chat.receive(chatPeer(m.fingerprint, m.id, m.address), m.name, m.text),
+    onRequest: _ask,
+    onMessage: (m) => _refusing
+        ? throw const _StoppedReceiving()
+        : chat.receive(chatPeer(m.fingerprint, m.id, m.address), m.name, m.text),
     onBlocked: (peer) => chat.blocked(peer),
     expectedFingerprint: _expectedFingerprint,
     pins: _pins,
@@ -148,6 +151,9 @@ class ApexCore {
               .contains(outcome));
       return outcome;
     },
+    onFilesEnded: (target, files, outcome) => SystemNotices.instance
+        .sendEnded(outcome, [for (final f in files) f.name], chat: target.chatKey),
+    isLooking: () => !SystemNotices.instance.away,
     // The file door forgets a blocked device by itself, on every block.
     onBlock: _chat.block,
     onUnblock: (peer) {
@@ -162,7 +168,7 @@ class ApexCore {
   late final NearbyTransfer _nearby = NearbyTransfer(
     getLocalName: () => _localDevice?.name,
     onFileReceived: _fileReceivedController.add,
-    onConnectionRequest: _connectionRequestController.add,
+    onConnectionRequest: (r) => _refusing ? r.onResponse(false) : _connectionRequestController.add(r),
     place: _placeReceived,
     discoveredDevices: _discoveredDevices,
     question: _question,
@@ -288,8 +294,24 @@ class ApexCore {
 
   final _startOnce = OneAtATime();
 
-  Future<void> start() =>
-      _isRunning ? Future.value() : _startOnce.run(_start);
+  Future<void> start() {
+    _refusing = false;
+    return _isRunning ? Future.value() : _startOnce.run(_start);
+  }
+
+  /// Nothing new comes in from here on, while what goes out ends in its time:
+  /// the user stopped receiving. [start] takes it back.
+  void refuseIncoming() {
+    _refusing = true;
+    TransferProgressService().cancelReceive();
+  }
+
+  bool _refusing = false;
+
+  /// A request that came in before the user stopped receiving, and was read
+  /// after: it asks nobody, and its sender is told it failed, not refused.
+  void _ask(ConnectionRequest r) =>
+      _refusing ? throw const _StoppedReceiving() : _connectionRequestController.add(r);
 
   Future<void> _start() async {
     if (_localDevice == null) {
@@ -390,6 +412,10 @@ class ApexCore {
     await _discoveryService?.restart();
   }
 
+  /// Advertises and searches over Nearby, or stops. What is already
+  /// connected goes on.
+  Future<void> setNearby(bool on) async => _discoveryService?.setNearby(on);
+
   /// إرسال UDP unicast مباشر لجهاز محدد بـ IP (للأجهزة المثبتة)
   void pingDevice(Device device) {
     _discoveryService?.pingDevice(device);
@@ -426,6 +452,11 @@ class ApexCore {
 
   Future<void> _handleRequest(HttpRequest req) async {
     try {
+      if (_refusing) {
+        req.response.statusCode = HttpStatus.serviceUnavailable;
+        await req.response.close();
+        return;
+      }
       if (await _receive.handle(req)) {
         // تم التعامل مع طلب استقبال
       } else if (await _chat.handle(req)) {
@@ -527,9 +558,11 @@ class ApexCore {
 
   /// Every send over the network goes through the chat, so it shows there as
   /// a line, whichever button started it; Nearby has no chat.
-  Future<SendOutcome> _sendBatch(List<OutgoingFile> files, Device target) {
+  Future<SendOutcome> _sendBatch(List<OutgoingFile> files, Device target) async {
     if (_overNearby(target)) {
-      return _nearby.sendBatch(files, target);
+      final outcome = await _nearby.sendBatch(files, target);
+      unawaited(SystemNotices.instance.sendEnded(outcome, [for (final f in files) f.name]));
+      return outcome;
     }
     return chat.sendFiles(target, [for (final f in files) ChatFile(f.name, f.size, f.path)]);
   }
@@ -659,4 +692,11 @@ class ApexCore {
     final lastSep = path.lastIndexOf(RegExp(r'[/\\]'));
     return lastSep == -1 ? path : path.substring(lastSep + 1);
   }
+}
+
+class _StoppedReceiving implements Exception {
+  const _StoppedReceiving();
+
+  @override
+  String toString() => 'the user stopped receiving';
 }

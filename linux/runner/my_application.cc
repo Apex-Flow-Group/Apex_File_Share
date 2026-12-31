@@ -4,6 +4,9 @@
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/gdkwayland.h>
+#endif
 
 #include <fstream>
 #include <sstream>
@@ -17,6 +20,9 @@ static const char kClipboardChannel[] = "com.apex.core/clipboard";
 
 // ─── System colours channel (must match lib/platform/system_colors.dart) ─────
 static const char kSystemColorsChannel[] = "com.apex.core/system_colors";
+
+// ─── Window channel (must match lib/platform/present_window.dart) ────────────
+static const char kWindowChannel[] = "com.apex.core/window";
 
 // The theme's colours by their standard GTK names, which every GTK theme
 // defines and KDE fills from its own colour scheme.
@@ -38,6 +44,12 @@ struct _MyApplication {
   // The system's colours, read from the window's theme.
   FlMethodChannel* colors_channel;
   GtkWidget*       window;
+
+  // Brings the window to the front when its notice is pressed.
+  FlMethodChannel* window_channel;
+  GDBusConnection* session_bus;
+  guint            activation_signal_id;
+  gchar*           activation_token;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -70,6 +82,31 @@ static void on_style_updated(GtkWidget* widget, gpointer user_data) {
   g_autoptr(FlValue) colors = read_system_colors(widget);
   fl_method_channel_invoke_method(self->colors_channel, "changed", colors,
                                   nullptr, nullptr, nullptr);
+}
+
+// ─── Coming to the front ─────────────────────────────────────────────────────
+// A Wayland compositor lets a window take the front only with a token from the
+// user's press. The notice server sends it just before the press itself.
+static void on_activation_token(GDBusConnection*, const gchar*, const gchar*,
+                                const gchar*, const gchar*, GVariant* params,
+                                gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (!g_variant_is_of_type(params, G_VARIANT_TYPE("(us)"))) return;
+  g_clear_pointer(&self->activation_token, g_free);
+  g_variant_get(params, "(us)", nullptr, &self->activation_token);
+}
+
+static void present_window(MyApplication* self) {
+  if (!self->window) return;
+#ifdef GDK_WINDOWING_WAYLAND
+  GdkDisplay* display = gtk_widget_get_display(self->window);
+  if (self->activation_token && GDK_IS_WAYLAND_DISPLAY(display)) {
+    gdk_wayland_display_set_startup_notification_id(display,
+                                                    self->activation_token);
+  }
+#endif
+  g_clear_pointer(&self->activation_token, g_free);
+  gtk_window_present(GTK_WINDOW(self->window));
 }
 
 // ─── Helper: temp file path ───────────────────────────────────────────────────
@@ -312,6 +349,32 @@ static void my_application_activate(GApplication* application) {
       self, nullptr);
   g_signal_connect(window, "style-updated", G_CALLBACK(on_style_updated), self);
 
+  // ── Set up window MethodChannel ───────────────────────────────────────────
+  self->window_channel = fl_method_channel_new(messenger, kWindowChannel,
+                                               FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      self->window_channel,
+      [](FlMethodChannel*, FlMethodCall* call, gpointer user_data) {
+        g_autoptr(FlMethodResponse) response = nullptr;
+        if (g_strcmp0(fl_method_call_get_name(call), "present") == 0) {
+          present_window(MY_APPLICATION(user_data));
+          response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+        } else {
+          response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+        }
+        fl_method_call_respond(call, response, nullptr);
+      },
+      self, nullptr);
+  // The connection libnotify uses too, so the token sent to it comes here.
+  self->session_bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+  if (self->session_bus) {
+    self->activation_signal_id = g_dbus_connection_signal_subscribe(
+        self->session_bus, "org.freedesktop.Notifications",
+        "org.freedesktop.Notifications", "ActivationToken",
+        "/org/freedesktop/Notifications", nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
+        on_activation_token, self, nullptr);
+  }
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -357,6 +420,13 @@ static void my_application_shutdown(GApplication* application) {
   }
   g_clear_object(&self->clipboard_channel);
   g_clear_object(&self->colors_channel);
+  g_clear_object(&self->window_channel);
+  if (self->session_bus) {
+    g_dbus_connection_signal_unsubscribe(self->session_bus,
+                                         self->activation_signal_id);
+    g_clear_object(&self->session_bus);
+  }
+  g_clear_pointer(&self->activation_token, g_free);
   self->window = nullptr;
 
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
@@ -384,6 +454,10 @@ static void my_application_init(MyApplication* self) {
   self->clipboard            = nullptr;
   self->colors_channel       = nullptr;
   self->window               = nullptr;
+  self->window_channel       = nullptr;
+  self->session_bus          = nullptr;
+  self->activation_signal_id = 0;
+  self->activation_token     = nullptr;
 }
 
 MyApplication* my_application_new() {

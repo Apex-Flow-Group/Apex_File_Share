@@ -8,8 +8,10 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
+import android.window.OnBackInvokedDispatcher
 import androidx.annotation.NonNull
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -37,6 +39,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         FileOperationsHandler(this).setupChannel(flutterEngine)
+        Notices.attach(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // Apps channel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APPS_CHANNEL)
@@ -111,6 +114,32 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIncomingIntent(intent)
+        Notices.pressed(intent.getStringExtra(Notices.EXTRA_TOKEN))
+    }
+
+    // The engine, and the server in it, end with the activity.
+    override fun onDestroy() {
+        Notices.detach(this)
+        super.onDestroy()
+    }
+
+    // Back on the first screen leaves the app, it does not end it: before
+    // Android 12 it would, and the receiving with it.
+    override fun popSystemNavigator(): Boolean {
+        if (!ReceivingService.isOn) return false
+        return moveTaskToBack(true)
+    }
+
+    // From Android 13 on Back reaches Flutter only while it has something to
+    // close, and Android ends the activity itself otherwise. Flutter's own
+    // callback, registered later, is asked before this one.
+    override fun onCreate(savedInstanceState: Bundle?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { if (!popSystemNavigator()) finish() }
+        }
+        super.onCreate(savedInstanceState)
     }
 
     // ─── Intent Handler ────────────────────────────────────────────────────

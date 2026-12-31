@@ -44,4 +44,9 @@ abstract final class ApexIcons {
   static const network = Icons.wifi_rounded;
   static const startFailed = Icons.wifi_tethering_off_rounded;
   static const direct = Icons.sensors_rounded;
+
+  // ─── The notice card's kinds (ApexSnackBar).
+  static const noticeSuccess = Icons.check_rounded;
+  static const noticeError = Icons.priority_high_rounded;
+  static const noticeInfo = Icons.notifications_rounded;
 }

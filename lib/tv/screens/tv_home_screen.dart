@@ -7,7 +7,6 @@ import '../../core/apex_core.dart';
 import '../../core/start_guard.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/device.dart';
-import '../../services/desktop_notification_service.dart';
 import '../../services/file_storage_service.dart';
 import '../../services/pinned_devices_service.dart';
 import '../../services/settings_service.dart';
@@ -133,8 +132,6 @@ class _TVHomeScreenState extends State<TVHomeScreen> {
       }
     });
     core.fileReceivedStream.listen((e) {
-      DesktopNotificationService.instance
-          .showFileReceived(e.fileName, e.fromDevice, count: e.batchTotal);
       if (mounted) {
         setState(() => _selectedIndex = 2);
       }

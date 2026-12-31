@@ -20,6 +20,7 @@ static const char kClipboardChannel[] = "com.apex.core/clipboard";
 
 // ─── System colours (must match lib/platform/system_colors.dart) ─────────────
 static const char kSystemColorsChannel[] = "com.apex.core/system_colors";
+static const char kWindowChannel[] = "com.apex.core/window";
 
 // Windows gives apps its light or dark mode and the accent colour the user
 // picked in Settings, not its greys: the map holds the accent as
@@ -267,6 +268,27 @@ bool FlutterWindow::OnCreate() {
         }
       });
 
+  // ── Set up window MethodChannel ─────────────────────────────────────────
+  // Brings the window to the front when its notice is pressed.
+  window_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), kWindowChannel,
+          &flutter::StandardMethodCodec::GetInstance());
+  window_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() == "present") {
+          HWND window = GetHandle();
+          if (::IsIconic(window)) {
+            ::ShowWindow(window, SW_RESTORE);
+          }
+          ::SetForegroundWindow(window);
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+
   // ── Initialize COM (needed for WIC PNG encoding) ─────────────────────────
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
@@ -287,6 +309,7 @@ void FlutterWindow::OnDestroy() {
   CoUninitialize();
 
   colors_channel_ = nullptr;
+  window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

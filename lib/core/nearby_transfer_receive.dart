@@ -97,7 +97,7 @@ extension NearbyTransferReceive on NearbyTransfer {
           fileSize: file.size,
           fromDevice: batch.senderDeviceName ?? endpointId,
           filePath: path,
-          isLastInBatch: batch.allFilesEnded,
+          isLastInBatch: incoming.cameWhole,
           batchTotal: batch.totalFiles,
           batchIndex: batch.currentFileIndex,
         ));

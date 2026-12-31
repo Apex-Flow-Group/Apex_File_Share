@@ -15,6 +15,9 @@ class SendTab extends StatefulWidget {
   final List<Device> pinnedDevices;
   final bool isRunning;
   final bool startFailed;
+
+  /// The user stopped it from the phone's notice.
+  final bool stopped;
   final VoidCallback onRetry;
   final String? pendingFilePath;
   final VoidCallback? onPendingFileSent;
@@ -41,6 +44,7 @@ class SendTab extends StatefulWidget {
     this.onSharedFilesSent,
     this.pendingClipboardItem,
     this.onClipboardItemSent,
+    this.stopped = false,
     super.key,
   });
 
@@ -79,11 +83,13 @@ class _SendTabState extends State<SendTab> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SearchRadar(
-                    searching: widget.isRunning, failed: widget.startFailed),
+                    searching: widget.isRunning, failed: widget.startFailed || widget.stopped),
                 const SizedBox(height: 28),
                 Text(
                   widget.isRunning
                       ? l10n.discovering
+                      : widget.stopped
+                      ? l10n.receivingAndSearchStopped
                       : widget.startFailed
                           ? l10n.startFailed
                           : l10n.starting,
@@ -101,10 +107,10 @@ class _SendTabState extends State<SendTab> {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
-                if (widget.startFailed)
+                if (widget.startFailed || widget.stopped)
                   FilledButton(
                     onPressed: widget.onRetry,
-                    child: Text(l10n.retry),
+                    child: Text(widget.stopped ? l10n.startReceivingAndSearch : l10n.retry),
                   ),
               ],
             ),

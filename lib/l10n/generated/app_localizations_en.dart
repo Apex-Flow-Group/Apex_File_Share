@@ -1065,6 +1065,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifShareUploadTitle => 'File uploaded to your shared folder';
 
   @override
+  String get notifOpenToAccept => 'Open the app to accept';
+
+  @override
+  String get notifOnlySendingTitle => 'Finishing your send';
+
+  @override
+  String get notifOnlySendingBody =>
+      'Nothing reaches you until receiving starts again';
+
+  @override
+  String get notifOpenToRead => 'Open the app to read it';
+
+  @override
+  String get notifReceivingTitle => 'Ready to receive';
+
+  @override
+  String get notifReceivingBody =>
+      'Files and messages reach you while you\'re outside the app';
+
+  @override
+  String get notifReceivingStop => 'Stop receiving';
+
+  @override
+  String get receivingStopped => 'Receiving is off';
+
+  @override
+  String get startReceiving => 'Start receiving';
+
+  @override
+  String get receivingAndSearchStopped => 'Receiving and searching are off';
+
+  @override
+  String get startReceivingAndSearch => 'Start receiving and searching';
+
+  @override
+  String get notifReceivingChannel => 'Receiving outside the app';
+
+  @override
+  String get notifRequestsChannel => 'Requests waiting for your approval';
+
+  @override
+  String get notifMessagesChannel => 'Messages';
+
+  @override
+  String get notifTransfersChannel => 'Sending and receiving files';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
   String get tourApkShareDesc => 'Share your installed apps with other devices';
 
   @override
@@ -1117,8 +1167,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       saved,
       locale: localeName,
-      other: '$saved of $total files arrived from $name',
-      zero: 'No file arrived from $name',
+      other: 'Saved $saved of $total files from $name',
+      zero: 'No files saved from $name',
     );
     return '$_temp0';
   }

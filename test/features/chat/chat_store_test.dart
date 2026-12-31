@@ -94,6 +94,35 @@ void main() {
     await sub.cancel();
   });
 
+  test('an open chat is announced while the app itself is not in front', () async {
+    var looking = true;
+    final chats = ChatStore(
+        send: (_, __, ___) async => (outcome: ChatOutcome.sent, token: null), isLooking: () => looking);
+    final heard = <String>[];
+    final sub = chats.incoming.listen((t) => heard.add(t.name));
+    chats.opened(ChatKey(_fpB));
+    looking = false;
+    chats.receive(chatPeer(_fpB, 'y', '10.0.0.8'), 'Laptop', 'hello');
+    await Future<void>.delayed(Duration.zero);
+    chats.receive(chatPeer(_fpB, 'y', '10.0.0.8'), 'Laptop', 'again');
+    await Future<void>.delayed(Duration.zero);
+    expect(heard, ['Laptop', 'Laptop'], reason: 'the first one may have been seen in the app');
+    expect(chats.unread(ChatKey(_fpB)), 0, reason: 'it is read on coming back');
+    await sub.cancel();
+  });
+
+  test('how files ended is reported, a retry too', () async {
+    final ended = <SendOutcome>[];
+    final answers = [SendOutcome.unreachable, SendOutcome.sent];
+    final chats = ChatStore(
+        send: (_, __, ___) async => (outcome: ChatOutcome.sent, token: null),
+        sendFilesNow: (_, __, ___) async => answers.removeAt(0),
+        onFilesEnded: (_, __, outcome) => ended.add(outcome));
+    await chats.sendFiles(_tv, [const ChatFile('a.pdf', 1, '/a.pdf')]);
+    await chats.retryFiles(_tv, chats.thread(_tv.chatKey)!.messages.single);
+    expect(ended, [SendOutcome.unreachable, SendOutcome.sent]);
+  });
+
   test('chats are kept apart by certificate', () async {
     store.receive(chatPeer(_fpA, 'x', '10.0.0.1'), 'A', 'one');
     store.receive(chatPeer(_fpB, 'x', '10.0.0.1'), 'B', 'two');

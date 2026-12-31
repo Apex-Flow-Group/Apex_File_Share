@@ -16,7 +16,6 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../models/device.dart';
 import '../../models/transfer_progress.dart';
 import '../../services/clipboard_monitor_service.dart';
-import '../../services/desktop_notification_service.dart';
 import '../../services/transfer_progress_service.dart';
 import '../../shared/apex_colors.dart';
 import '../../shared/apex_icons.dart';
@@ -353,7 +352,6 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
     if (paths == null || paths.isEmpty) {
       return;
     }
-    final l10n = AppLocalizations.of(context);
     setSending();
     try {
       final outcome = await ApexCore.instance.sendFiles(paths, widget.device);
@@ -366,11 +364,6 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
           widget.onSharedFilesSent?.call();
         }
       }
-      final label = paths.length == 1
-          ? fileNameOf(paths.first)
-          : l10n.clipboardFileCount(paths.length);
-      await DesktopNotificationService.instance
-          .showSendResult(outcome, label);
     } finally {
       if (mounted) {
         setIdle();
@@ -383,7 +376,6 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
     if (item == null) {
       return;
     }
-    final label = clipboardLabel(AppLocalizations.of(context), item);
     setSending();
     try {
       final outcome = await ClipboardMonitorService.instance.withSendableFiles(
@@ -399,8 +391,6 @@ class _ConnectionWidgetState extends State<ConnectionWidget>
           await ClipboardMonitorService.instance.cleanupTempImages();
         }
       }
-      await DesktopNotificationService.instance
-          .showSendResult(outcome, label);
     } finally {
       if (mounted) {
         setIdle();

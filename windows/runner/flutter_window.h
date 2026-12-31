@@ -41,6 +41,8 @@ class FlutterWindow : public Win32Window {
   // MethodChannel that gives Dart the system's colours and their changes.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       colors_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      window_channel_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

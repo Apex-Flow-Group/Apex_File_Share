@@ -1898,6 +1898,102 @@ abstract class AppLocalizations {
   /// **'File uploaded to your shared folder'**
   String get notifShareUploadTitle;
 
+  /// No description provided for @notifOpenToAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to accept'**
+  String get notifOpenToAccept;
+
+  /// No description provided for @notifOnlySendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing your send'**
+  String get notifOnlySendingTitle;
+
+  /// No description provided for @notifOnlySendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing reaches you until receiving starts again'**
+  String get notifOnlySendingBody;
+
+  /// No description provided for @notifOpenToRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to read it'**
+  String get notifOpenToRead;
+
+  /// No description provided for @notifReceivingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to receive'**
+  String get notifReceivingTitle;
+
+  /// No description provided for @notifReceivingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Files and messages reach you while you\'re outside the app'**
+  String get notifReceivingBody;
+
+  /// No description provided for @notifReceivingStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop receiving'**
+  String get notifReceivingStop;
+
+  /// No description provided for @receivingStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving is off'**
+  String get receivingStopped;
+
+  /// No description provided for @startReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Start receiving'**
+  String get startReceiving;
+
+  /// No description provided for @receivingAndSearchStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving and searching are off'**
+  String get receivingAndSearchStopped;
+
+  /// No description provided for @startReceivingAndSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Start receiving and searching'**
+  String get startReceivingAndSearch;
+
+  /// No description provided for @notifReceivingChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving outside the app'**
+  String get notifReceivingChannel;
+
+  /// No description provided for @notifRequestsChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests waiting for your approval'**
+  String get notifRequestsChannel;
+
+  /// No description provided for @notifMessagesChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notifMessagesChannel;
+
+  /// No description provided for @notifTransfersChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending and receiving files'**
+  String get notifTransfersChannel;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
   /// No description provided for @tourApkShareDesc.
   ///
   /// In en, this message translates to:
@@ -1979,7 +2075,7 @@ abstract class AppLocalizations {
   /// No description provided for @receiveBrokenOffFrom.
   ///
   /// In en, this message translates to:
-  /// **'{saved, plural, =0{No file arrived from {name}} other{{saved} of {total} files arrived from {name}}}'**
+  /// **'{saved, plural, =0{No files saved from {name}} other{Saved {saved} of {total} files from {name}}}'**
   String receiveBrokenOffFrom(int saved, int total, String name);
 
   /// No description provided for @fromSender.

@@ -75,6 +75,8 @@ class ChatStore extends ChangeNotifier {
     this.onBlock,
     this.onUnblock,
     this.onReached,
+    this.onFilesEnded,
+    this.isLooking,
     BlockList? blocks,
     DateTime Function()? clock,
   })  : _clock = clock ?? DateTime.now,
@@ -91,6 +93,12 @@ class ChatStore extends ChangeNotifier {
 
   /// A message of the user reached [peer], at the certificate it was sent to.
   final void Function(ChatPeer peer, String name)? onReached;
+
+  /// Files of the user's went to [target], or did not, however it was started.
+  final void Function(Device target, List<ChatFile> files, SendOutcome outcome)? onFilesEnded;
+
+  /// False while the app itself is not in front: an open chat is then not read.
+  final bool Function()? isLooking;
 
   final DateTime Function() _clock;
 
@@ -110,8 +118,9 @@ class ChatStore extends ChangeNotifier {
   final _threads = <ChatKey, ChatThread>{};
   final _incoming = StreamController<ChatThread>.broadcast();
 
-  /// A thread that just received a message the user is not looking at, at
-  /// most once per [announceEvery] for each device.
+  /// A thread that just received a message the user is not looking at: every
+  /// one while the app is not in front, else at most once per
+  /// [announceEvery] for each device.
   Stream<ChatThread> get incoming => _incoming.stream;
   final _tokens = <ChatKey, String>{};
   var _nextId = 0;
@@ -195,6 +204,11 @@ class ChatStore extends ChangeNotifier {
     _add(t, ChatMessage._(_nextId++, false, text, ChatStatus.sent));
     if (_open != key) {
       t.unread++;
+    }
+    if (!(isLooking?.call() ?? true)) {
+      // The system's notice holds back repeats itself.
+      _incoming.add(t);
+    } else if (_open != key) {
       final last = _announced[key];
       if (last == null || _clock().difference(last) >= announceEvery) {
         _announced[key] = _clock();
@@ -288,6 +302,7 @@ class ChatStore extends ChangeNotifier {
         ..status = ChatStatus.failed
         ..filesFailure = outcome;
     }
+    onFilesEnded?.call(target, m.files, outcome);
     notifyListeners();
   }
 

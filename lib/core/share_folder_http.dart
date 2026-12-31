@@ -10,8 +10,8 @@ import '../features/identity/caller.dart';
 import '../features/identity/pin_store.dart';
 import '../features/share/logic/share_access.dart';
 import '../models/device.dart';
-import '../services/desktop_notification_service.dart';
 import '../services/share_folder_service.dart';
+import '../services/system_notices.dart';
 import '../utils/apex_logger.dart';
 import '../utils/path_name.dart';
 import '../utils/platform_detector.dart';
@@ -330,14 +330,7 @@ class ShareFolderHttp {
       req.response.write(jsonEncode({'success': true, 'name': savedName}));
       await req.response.close();
 
-      // إشعار
-      try {
-        await DesktopNotificationService.instance
-            .showShareUpload(savedName, fromDevice);
-      } catch (e) {
-        // الإشعار غير ضروري لإكمال الرفع
-        ApexLogger.instance.log('SHARE_HTTP', 'The upload notification failed: $e', LogLevel.warning);
-      }
+      unawaited(SystemNotices.instance.shareUpload(savedName, fromDevice));
 
       ApexLogger.instance.log('SHARE_HTTP',
           '⬆ Upload: $savedName from $fromDevice', LogLevel.success);

@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../utils/platform_detector.dart';
+
 class PermissionManager {
   static Future<bool> requestAll() async {
     if (!Platform.isAndroid) {
@@ -29,6 +31,8 @@ class PermissionManager {
       Permission.photos,
       Permission.videos,
       Permission.audio,
+      // Android TV shows no app's notices.
+      if (PlatformDetector.instance.isMobile) Permission.notification,
     ];
   }
 }

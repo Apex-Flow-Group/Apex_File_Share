@@ -20,11 +20,11 @@ void main() {
 
   test('the words fit the count', () async {
     final ar = await AppLocalizations.delegate.load(const Locale('ar'));
-    expect(ar.receiveBrokenOffFrom(3, 5, 'هاتف أحمد'), 'وصل 3 من 5 ملفات من هاتف أحمد');
-    expect(ar.receiveBrokenOffFrom(1, 2, 'هاتف أحمد'), 'وصل ملف واحد من ملفين من هاتف أحمد');
-    expect(ar.receiveBrokenOffFrom(3, 12, 'هاتف أحمد'), 'وصل 3 من 12 ملفاً من هاتف أحمد');
-    expect(ar.receiveBrokenOffFrom(0, 1, 'هاتف أحمد'), 'لم يصل أي ملف من هاتف أحمد');
+    expect(ar.receiveBrokenOffFrom(3, 5, 'هاتف أحمد'), 'حُفظ 3 من 5 ملفات من هاتف أحمد');
+    expect(ar.receiveBrokenOffFrom(1, 2, 'هاتف أحمد'), 'حُفظ ملف واحد من ملفين من هاتف أحمد');
+    expect(ar.receiveBrokenOffFrom(3, 12, 'هاتف أحمد'), 'حُفظ 3 من 12 ملفاً من هاتف أحمد');
+    expect(ar.receiveBrokenOffFrom(0, 1, 'هاتف أحمد'), 'لم يُحفظ أي ملف من هاتف أحمد');
     final en = await AppLocalizations.delegate.load(const Locale('en'));
-    expect(en.receiveBrokenOffFrom(3, 5, 'PC'), '3 of 5 files arrived from PC');
+    expect(en.receiveBrokenOffFrom(3, 5, 'PC'), 'Saved 3 of 5 files from PC');
   });
 }

@@ -7,9 +7,8 @@ import 'package:material_ui/material_ui.dart';
 /// (344 to 672); on a phone it stays full width with its margins.
 void main() {
   // The visible card, not the full-width box that positions it.
-  final surface = find
-      .descendant(of: find.byType(SnackBar), matching: find.byType(Material))
-      .first;
+  Finder surface(String message) =>
+      find.ancestor(of: find.text(message), matching: find.byType(Material)).first;
 
   Future<Rect> shown(WidgetTester tester, Size window) async {
     tester.view.physicalSize = window;
@@ -27,7 +26,7 @@ void main() {
     ));
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    return tester.getRect(surface);
+    return tester.getRect(surface('Saved'));
   }
 
   testWidgets('desktop window: centered and no wider than 672', (tester) async {
@@ -43,8 +42,8 @@ void main() {
   });
 
   for (final show in <String, void Function(BuildContext)>{
-    'success': (c) => ApexSnackBar.success(c, 'ok'),
-    'error': (c) => ApexSnackBar.error(c, 'no'),
+    'success': (c) => ApexSnackBar.success(c, 'message'),
+    'error': (c) => ApexSnackBar.error(c, 'message'),
   }.entries) {
     testWidgets('${show.key} follows the same width', (tester) async {
       tester.view.physicalSize = const Size(1480, 968);
@@ -60,7 +59,7 @@ void main() {
       ));
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
-      expect(tester.getRect(surface).width, lessThanOrEqualTo(672));
+      expect(tester.getRect(surface('message')).width, lessThanOrEqualTo(672));
     });
   }
 }

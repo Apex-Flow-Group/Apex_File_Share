@@ -3,14 +3,15 @@ import 'dart:async';
 import '../../../core/apex_core.dart';
 import '../../../models/device.dart';
 import '../../../services/folder_zip_service.dart';
+import '../../../services/system_notices.dart';
 import '../../../services/transfer_progress_service.dart';
 import '../../../utils/apex_logger.dart';
 import '../../../utils/path_name.dart';
 import '../data/send_http.dart';
 
 /// Zips [folderPath] and sends it as "<folder>.zip", for the phone and the TV
-/// alike. The zip is removed whatever the outcome. [label] names it for the
-/// notification. [onZipped] runs once the zip is ready, before sending.
+/// alike. The zip is removed whatever the outcome. [label] names it.
+/// [onZipped] runs once the zip is ready, before sending.
 Future<({SendOutcome outcome, String label})> sendFolderZipped(
     String folderPath, Device device,
     {void Function()? onZipped}) async {
@@ -39,6 +40,7 @@ Future<({SendOutcome outcome, String label})> sendFolderZipped(
   } catch (e) {
     // A folder that cannot be read, or no space for the zip.
     ApexLogger.instance.log('ZIP', 'The folder was not sent: $e', LogLevel.error);
+    unawaited(SystemNotices.instance.sendEnded(SendOutcome.failed, [label]));
     return (outcome: SendOutcome.failed, label: label);
   } finally {
     zipping.end();
