@@ -1478,12 +1478,6 @@ abstract class AppLocalizations {
   /// **'The other device is answering another request. Try again shortly'**
   String get sendReceiverBusy;
 
-  /// No description provided for @sendFileMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'No file was sent: a file was deleted or moved'**
-  String get sendFileMissing;
-
   /// No description provided for @sendCancelled.
   ///
   /// In en, this message translates to:

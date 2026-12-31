@@ -17,7 +17,7 @@ import '../../identity/pin_store.dart';
 /// [unreachable]: no connection opened to the device (its app closed, it left
 /// the network, or this one did). [noAnswer] is the device itself saying its
 /// user did not answer.
-enum SendOutcome { sent, declined, noAnswer, updateRequired, busy, tooManyFiles, noSpace, keyChanged, unreachable, failed, cancelled, fileMissing }
+enum SendOutcome { sent, declined, noAnswer, updateRequired, busy, tooManyFiles, noSpace, keyChanged, unreachable, failed, cancelled }
 
 /// Why the receiver refused a batch without asking its user.
 SendOutcome outcomeOfProblem(Object? error) => switch (error) {

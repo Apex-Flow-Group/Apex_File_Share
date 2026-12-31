@@ -498,12 +498,16 @@ class ApexCore {
       final files = <({String path, String name, int size})>[];
       for (final n in named) {
         final f = File(n.path);
-        // Without it the user would read that everything was sent.
-        if (!await f.exists()) {
-          ApexLogger.instance.log('SEND', 'Nothing sent: ${n.name} is gone', LogLevel.warning);
-          return SendOutcome.fileMissing;
+        // Left out, the user would read that everything was sent. The chat
+        // line of a gone one fails; Nearby has no line.
+        final exists = await f.exists();
+        if (!exists) {
+          ApexLogger.instance.log('SEND', 'Not sent: ${n.name} is gone', LogLevel.warning);
+          if (_overNearby(target) || !target.isMdns || chat.isBlocked(target.chatPeer)) {
+            return SendOutcome.failed;
+          }
         }
-        files.add((path: n.path, name: n.name, size: await f.length()));
+        files.add((path: n.path, name: n.name, size: exists ? await f.length() : 0));
       }
       if (files.isEmpty) {
         return SendOutcome.failed;
@@ -515,10 +519,12 @@ class ApexCore {
     }
   }
 
+  bool _overNearby(Device target) => _isAndroid && target.isNearby;
+
   /// Every send over the network goes through the chat, so it shows there as
   /// a line, whichever button started it; Nearby has no chat.
   Future<SendOutcome> _sendBatch(List<OutgoingFile> files, Device target) {
-    if (_isAndroid && target.isNearby) {
+    if (_overNearby(target)) {
       return _nearby.sendBatch(files, target);
     }
     return chat.sendFiles(target, [for (final f in files) ChatFile(f.name, f.size, f.path)]);

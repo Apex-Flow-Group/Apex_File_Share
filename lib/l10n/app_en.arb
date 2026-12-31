@@ -286,7 +286,6 @@
   "sendNoAnswer": "The owner of the other device did not answer",
   "sendUnreachable": "Couldn't reach the device. Make sure the app is open on it and both devices are on the same network.",
   "sendReceiverBusy": "The other device is answering another request. Try again shortly",
-  "sendFileMissing": "No file was sent: a file was deleted or moved",
   "sendCancelled": "Sending was cancelled",
   "sendTooManyFiles": "You can send at most {max} files at a time",
   "@sendTooManyFiles": {

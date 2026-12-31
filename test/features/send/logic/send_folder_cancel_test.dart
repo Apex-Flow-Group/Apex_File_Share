@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:apex_file_share/core/apex_core.dart';
+import 'package:apex_file_share/features/chat/logic/chat_key.dart';
+import 'package:apex_file_share/features/chat/logic/chat_store.dart';
 import 'package:apex_file_share/features/send/data/send_http.dart';
 import 'package:apex_file_share/features/send/logic/send_folder.dart';
 import 'package:apex_file_share/models/device.dart';
@@ -56,7 +58,10 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/a.txt')..writeAsStringSync('x');
     const device = Device(id: 'pc', name: 'PC', type: 'desktop', ip: '127.0.0.1', port: 1);
-    expect(await ApexCore.instance.sendFiles([file.path, '${dir.path}/gone.txt'], device), SendOutcome.fileMissing);
+    expect(await ApexCore.instance.sendFiles([file.path, '${dir.path}/gone.txt'], device), SendOutcome.failed);
+    final line = ApexCore.instance.chat.thread(device.chatPeer.key)!.messages.last;
+    expect(line.status, ChatStatus.failed);
+    expect(line.files, hasLength(2));
   });
 
   test('a cancel while the sizes are read sends nothing', () async {

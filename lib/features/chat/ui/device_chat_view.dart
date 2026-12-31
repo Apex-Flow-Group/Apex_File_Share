@@ -221,12 +221,6 @@ class _DeviceChatViewState extends State<DeviceChatView> {
       return;
     }
     final outcome = await widget.sendFiles?.call([for (final f in files) f.path]);
-    if (outcome == SendOutcome.fileMissing && mounted) {
-      // Nothing was sent, so no line says it: back in the box, where the
-      // user can take the missing one out.
-      setState(() => _files.insertAll(0, files));
-      ApexSnackBar.error(context, AppLocalizations.of(context).sendFileMissing);
-    }
     if (files.any((f) => f.fromClipboard)) {
       // The copy is deleted only once it arrived: a failed line keeps it,
       // and its retry with it.

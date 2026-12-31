@@ -785,9 +785,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendReceiverBusy => 'الجهاز الآخر مشغول بطلب آخر. حاول بعد قليل';
 
   @override
-  String get sendFileMissing => 'لم يُرسل أي ملف: يوجد ملف محذوف أو منقول';
-
-  @override
   String get sendCancelled => 'أُلغي الإرسال';
 
   @override

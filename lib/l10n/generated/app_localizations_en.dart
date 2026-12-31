@@ -774,9 +774,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The other device is answering another request. Try again shortly';
 
   @override
-  String get sendFileMissing => 'No file was sent: a file was deleted or moved';
-
-  @override
   String get sendCancelled => 'Sending was cancelled';
 
   @override
