@@ -46,7 +46,7 @@ class _TVReceiveTabState extends State<TVReceiveTab>
     _pulseAnim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
+    );
 
     TransferProgressService().progressStream.listen((p) {
       if (!mounted) {
@@ -59,9 +59,20 @@ class _TVReceiveTabState extends State<TVReceiveTab>
         return;
       }
       final svc = TransferProgressService();
-      setState(() => _isReceiving =
+      _setReceiving(
           !svc.isSending && p?.status == TransferStatus.transferring);
     });
+  }
+
+  /// The card pulses only while receiving: a controller left repeating
+  /// redraws the window on every frame, seen or not.
+  void _setReceiving(bool receiving) {
+    if (receiving && !_pulseAnim.isAnimating) {
+      _pulseAnim.repeat(reverse: true);
+    } else if (!receiving) {
+      _pulseAnim.stop();
+    }
+    setState(() => _isReceiving = receiving);
   }
 
   @override
@@ -306,7 +317,7 @@ class _TVReceiveTabState extends State<TVReceiveTab>
                 onTap: () {
                   _cancelledByUser = true;
                   TransferProgressService().cancelReceive();
-                  setState(() => _isReceiving = false);
+                  _setReceiving(false);
                 },
                 color: c.critical,
                 label: AppLocalizations.of(context).cancel,

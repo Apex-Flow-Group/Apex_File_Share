@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
@@ -8,7 +6,7 @@ import '../../../services/transfer_progress_service.dart';
 import '../../../shared/apex_colors.dart';
 import '../../../shared/apex_header.dart';
 import '../../../shared/apex_icons.dart';
-import '../../../shared/radar_painter.dart';
+import '../../../shared/search_radar.dart';
 import '../tv_focusable_widgets.dart';
 import 'tv_send_device_card.dart';
 
@@ -41,31 +39,11 @@ class TVSendTab extends StatefulWidget {
   State<TVSendTab> createState() => _TVSendTabState();
 }
 
-class _TVSendTabState extends State<TVSendTab> with TickerProviderStateMixin {
+class _TVSendTabState extends State<TVSendTab> {
   final FocusNode _retryFocus = FocusNode(debugLabel: 'retry-start');
-  late AnimationController _radarSpin;
-  late AnimationController _pulseFast;
-  late AnimationController _pulseSlow;
-
-  @override
-  void initState() {
-    super.initState();
-    _radarSpin =
-        AnimationController(vsync: this, duration: const Duration(seconds: 3))
-          ..repeat();
-    _pulseFast = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1200))
-      ..repeat(reverse: true);
-    _pulseSlow = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1800))
-      ..repeat(reverse: true);
-  }
 
   @override
   void dispose() {
-    _radarSpin.dispose();
-    _pulseFast.dispose();
-    _pulseSlow.dispose();
     _retryFocus.dispose();
     super.dispose();
   }
@@ -82,76 +60,14 @@ class _TVSendTabState extends State<TVSendTab> with TickerProviderStateMixin {
   Widget _buildScanning() {
     final c = ApexColors.of(context);
     final l10n = AppLocalizations.of(context);
-    final color = Theme.of(context).colorScheme.primary;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(children: [
       _buildHeader(l10n),
       Expanded(
         child: Center(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SizedBox(
-              width: 220,
-              height: 220,
-              child: Stack(alignment: Alignment.center, children: [
-                AnimatedBuilder(
-                  animation: _pulseSlow,
-                  builder: (_, __) => Container(
-                    width: 180 + _pulseSlow.value * 40,
-                    height: 180 + _pulseSlow.value * 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: color.withValues(
-                            alpha: 0.15 - _pulseSlow.value * 0.12),
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: _pulseFast,
-                  builder: (_, __) => Container(
-                    width: 130 + _pulseFast.value * 30,
-                    height: 130 + _pulseFast.value * 30,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: color.withValues(
-                            alpha: 0.25 - _pulseFast.value * 0.2),
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color.withValues(alpha: isDark ? 0.15 : 0.08),
-                  ),
-                ),
-                if (widget.isRunning)
-                  AnimatedBuilder(
-                    animation: _radarSpin,
-                    builder: (_, __) => Transform.rotate(
-                      angle: _radarSpin.value * 2 * pi,
-                      child: CustomPaint(
-                        size: const Size(100, 100),
-                        painter: RadarSweepPainter(color),
-                      ),
-                    ),
-                  ),
-                Icon(
-                  widget.isRunning
-                      ? Icons.wifi_tethering_rounded
-                      : Icons.wifi_tethering_off_rounded,
-                  size: 42,
-                  color: color,
-                ),
-              ]),
-            ),
+            SearchRadar.tv(
+                searching: widget.isRunning, failed: widget.startFailed),
             const SizedBox(height: 28),
             Text(
               widget.isRunning

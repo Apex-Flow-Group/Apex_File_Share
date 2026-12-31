@@ -43,7 +43,7 @@ class _ReceiveTabState extends State<ReceiveTab>
     _pulseAnim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
+    );
 
     TransferProgressService().progressStream.listen((p) {
       if (!mounted) {
@@ -58,9 +58,20 @@ class _ReceiveTabState extends State<ReceiveTab>
         return;
       }
       final svc = TransferProgressService();
-      setState(() => _isReceiving =
+      _setReceiving(
           !svc.isSending && p?.status == TransferStatus.transferring);
     });
+  }
+
+  /// The card pulses only while receiving: a controller left repeating
+  /// redraws the window on every frame, seen or not.
+  void _setReceiving(bool receiving) {
+    if (receiving && !_pulseAnim.isAnimating) {
+      _pulseAnim.repeat(reverse: true);
+    } else if (!receiving) {
+      _pulseAnim.stop();
+    }
+    setState(() => _isReceiving = receiving);
   }
 
   @override
@@ -307,7 +318,7 @@ class _ReceiveTabState extends State<ReceiveTab>
                   _cancelledByUser = true;
                   TransferProgressService().cancelReceive();
                   // أخفِ الشريط فوراً
-                  setState(() => _isReceiving = false);
+                  _setReceiving(false);
                 },
                 child: Container(
                   padding:
