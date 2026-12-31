@@ -23,7 +23,7 @@ Apex Transfer sends files between phones, TVs and computers on the same network.
 mkdir -p %{buildroot}/opt/apexsender %{buildroot}%{_bindir}
 cp -a %{bundle}/. %{buildroot}/opt/apexsender/
 ln -s /opt/apexsender/file_share_app %{buildroot}%{_bindir}/apexsender
-install -Dm644 %{pkgdir}/apexsender.desktop %{buildroot}%{_datadir}/applications/apexsender.desktop
+install -Dm644 %{pkgdir}/com.apexflow.tools.transfer.desktop %{buildroot}%{_datadir}/applications/com.apexflow.tools.transfer.desktop
 install -Dm644 %{icon} %{buildroot}%{_datadir}/icons/hicolor/512x512/apps/apexsender.png
 install -Dm644 %{pkgdir}/apexsender-firewalld.xml %{buildroot}%{_prefix}/lib/firewalld/services/apexsender.xml
 
@@ -49,7 +49,7 @@ fi
 %files
 /opt/apexsender
 %{_bindir}/apexsender
-%{_datadir}/applications/apexsender.desktop
+%{_datadir}/applications/com.apexflow.tools.transfer.desktop
 %{_datadir}/icons/hicolor/512x512/apps/apexsender.png
 %{_prefix}/lib/firewalld/services/apexsender.xml
 %license /opt/apexsender/LICENSE
